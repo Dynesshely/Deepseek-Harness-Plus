@@ -169,7 +169,8 @@ npm run check # node --check on every shipped source file
 
 Portara is an aggregated, enterprise-grade AI API gateway: one endpoint in front of many providers and
 accounts, with routing, quota, billing, and audit behind it. This plugin consumes its **routing disclosure**
-data-plane API.
+data-plane API. Its icon is Portara's own brand mark — the marble gate on Naxos that gave the gateway its
+name.
 
 Two channels carry the facts:
 
@@ -221,7 +222,7 @@ dsh-plugin-portara/
 ├── client.js                # browser half: Conversation Definition, Chat row, locale copy
 ├── cordis.patch.yml         # the bundle's one profile row
 ├── package.json             # dsh.bundle + dsh.client manifest
-├── icon.svg                 # Plugin Manager artwork
+├── icon.svg                 # Plugin Manager artwork: Portara's gate mark
 ├── locale/
 │   ├── en.json              # plugin-manager title and description
 │   └── zh.json
