@@ -1,0 +1,63 @@
+<svg width="1240" height="440" viewBox="0 0 1240 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dg-bg" x1="0" y1="0" x2="1240" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#080b12" />
+      <stop offset="1" stop-color="#0b0d16" />
+    </linearGradient>
+    <radialGradient id="dg-glow" cx="0.5" cy="0.5" r="0.5">
+      <stop stop-color="#3050e8" stop-opacity="0.72" />
+      <stop offset="0.5" stop-color="#3050e8" stop-opacity="0.18" />
+      <stop offset="1" stop-color="#3050e8" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="dg-doc" x1="116" y1="172" x2="180" y2="268" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#69B9FF" />
+      <stop offset="1" stop-color="#324DE2" />
+    </linearGradient>
+    <linearGradient id="dg-arrow" x1="192" y1="220" x2="242" y2="220" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#45E7A4" />
+      <stop offset="1" stop-color="#05909D" />
+    </linearGradient>
+    <pattern id="dg-grid" width="62" height="62" patternUnits="userSpaceOnUse">
+      <path d="M62 0H0V62" stroke="#223050" stroke-width="1" fill="none" />
+    </pattern>
+  </defs>
+
+  <rect width="1240" height="440" fill="url(#dg-bg)" />
+  <rect width="1240" height="440" fill="url(#dg-grid)" opacity="0.7" />
+  <ellipse cx="690" cy="206" rx="600" ry="262" fill="url(#dg-glow)" />
+
+  <rect x="36" y="44" width="1168" height="352" rx="34" fill="#0b1120" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.09" />
+
+  <!-- 左侧图标：白色圆角块里是一份文件被拖出来 -->
+  <rect x="92" y="160" width="168" height="168" rx="42" fill="#000000" fill-opacity="0.35" />
+  <rect x="92" y="156" width="168" height="168" rx="42" fill="#ffffff" />
+
+  <rect x="116" y="172" width="64" height="96" rx="10" fill="url(#dg-doc)" />
+  <g stroke="#ffffff" stroke-opacity="0.62" stroke-width="5" stroke-linecap="round">
+    <path d="M130 200h36" />
+    <path d="M130 216h36" />
+    <path d="M130 232h22" />
+  </g>
+  <g stroke="url(#dg-arrow)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M192 220h42" />
+    <path d="M222 205l15 15-15 15" />
+  </g>
+
+  <!-- 标题与说明 -->
+  <text x="312" y="196" fill="#F2F6FF" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="60" font-weight="800" letter-spacing="-1.4">Dragable Files</text>
+  <text x="314" y="242" fill="#93A7C9" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="27" font-weight="500">Drag files out of DeepSeek Harness</text>
+
+  <!-- 标签 -->
+  <g font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="18" font-weight="500">
+    <rect x="314" y="278" width="132" height="40" rx="20" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12" />
+    <text x="380" y="304" fill="#B9C8E2" text-anchor="middle">Native drag</text>
+
+    <rect x="458" y="278" width="160" height="40" rx="20" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12" />
+    <text x="538" y="304" fill="#B9C8E2" text-anchor="middle">Alt-drag move</text>
+
+    <rect x="630" y="278" width="84" height="40" rx="20" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12" />
+    <text x="672" y="304" fill="#B9C8E2" text-anchor="middle">MIT</text>
+  </g>
+
+  <text x="314" y="372" fill="#5D6D8A" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="17">github.com/Dynesshely/dsh-plugin-dragable</text>
+</svg>

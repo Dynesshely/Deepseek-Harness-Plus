@@ -1,0 +1,9 @@
+# Keep LF in the repository and in every checkout, whatever core.autocrlf says — the sources run
+# in the browser and are edited on Windows too, and CRLF churn makes diffs unreadable.
+* text=auto eol=lf
+
+# Binary assets must never be normalised.
+*.png binary
+*.ico binary
+*.jpg binary
+*.webp binary
