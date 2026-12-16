@@ -54,7 +54,7 @@ The bundle has two halves that share one package and one profile row — no kern
 | --- | --- | --- |
 | Host | `llm-pi-ai/request-headers` | stamps the harness session id as `x-portara-client-session`, so the gateway partitions the request and the later query under the same session key |
 | Host | `llm/stream` | after each conversation call (successful or failed) queries `GET <baseURL>/route-info`, optionally polling while the call is still streaming |
-| Host | `appendPluginRecord()` | writes a `plugin:portara/route` record — an ignorable, log-only event that older readers retain and skip, stamped with the Turn's prompt sequence so the card placement never depends on the browser's loaded history window |
+| Host | `appendPluginRecord()` | writes a `plugin:portara/route` record — an ignorable, log-only event that older readers retain and skip, stamped with the Turn's prompt sequence so the card placement never depends on the browser's loaded history window. The writer is resolved from the Host's own Session module (`dsh-session-store` on 0.3.x, `dsh-session` on 0.2.x) |
 | Client | `uiConversation.events.register()` | one Chat row per Turn, keyed by the gateway session and the Turn number; later records of that Turn update it instead of stacking |
 | Client | `conversation.chat.node` slot | the collapsible row, localized in English and Chinese, styled with host theme tokens |
 | Client | `conversation.chat.assistant-actions` slot | appends the routed model to the turn status row via one flex item ordered after the host-owned clock |
@@ -68,7 +68,9 @@ The bundle has two halves that share one package and one profile row — no kern
 - **Reload-safe records** — `Session.append()` cannot mark an event ignorable, and an unknown
   non-ignorable event makes the session unreadable on the next load. The plugin writes only `plugin:`
   records through `appendPluginRecord()` and resolves the Host's own Session module instance first, because
-  a second copy of that module cannot brand the Host's `Session`.
+  a second copy of that module cannot brand the Host's `Session`. DSH 0.3.0 moved the runtime Session and
+  that writer into `@deepseek-ai/dsh-session-store` (0.2.x exported it from `@deepseek-ai/dsh-session`), so
+  both package homes are probed and the first one that accepts a real append is used.
 - **One card per Turn** — records are deduped by the observed routing facts, records of the same Turn update
   that Turn's card, and every Turn renders its card at the opening of its assistant content outside the
   process fold, so paging in older history never moves or loses one.
@@ -80,7 +82,7 @@ The reasoning behind these choices, including the rejected alternatives, is in
 
 ## How to Install
 
-Requires DeepSeek Harness `0.2.x` with the `llm-pi-ai` adapter and a gateway that can answer
+Requires DeepSeek Harness `0.2.x` or `0.3.x` with the `llm-pi-ai` adapter and a gateway that can answer
 `/v1/route-info`.
 
 ```bash
@@ -153,9 +155,8 @@ npm run check # node --check on every shipped source file
 - **No build step, no runtime dependencies.** The host half is plain ESM; the browser half is a
   `window.__ModuleLoader__.load()` bundle that takes React from the page's module table.
 - **Tests are the contract.** The Host integration test creates a real (independent) `Session`, a local
-  HTTP gateway, and a temporary profile whose `node_modules` links the installed
-  `@deepseek-ai/dsh-session`, so the record path is exercised without a running Harness. It skips itself
-  when that package is unavailable.
+  HTTP gateway, and a temporary profile whose `node_modules` links the installed Session packages, so the
+  record path is exercised without a running Harness. It skips itself when those packages are unavailable.
 - **Commits** follow Conventional Commits and are GPG-signed in this repository; keep the subject in the
   imperative mood.
 - **Do not break sessions.** Any change that writes session events must keep unknown-event reload safety in

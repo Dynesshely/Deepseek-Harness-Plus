@@ -11,6 +11,12 @@
  * loader) and then the built entry — and keeps the first candidate that
  * accepts a real append.
  *
+ * DSH 0.2.x exports `appendPluginRecord()` from `@deepseek-ai/dsh-session`.
+ * DSH 0.3.0 moved the runtime Session (and the writer that shares its
+ * module-private brand) to `@deepseek-ai/dsh-session-store`; the
+ * `dsh-session` package now holds only definitions. Both homes are probed so
+ * the same bundle works on either line.
+ *
  * Every failure is silent: routing information is cosmetic and must never
  * affect a request, a Session, or the process.
  *
@@ -22,25 +28,26 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-/** Module specifier resolved from the Host's own installation. */
-const SESSION_PACKAGE = '@deepseek-ai/dsh-session'
-
-/** Package name the walking resolver accepts as the Session package root. */
-const SESSION_PACKAGE_NAME = '@deepseek-ai/dsh-session'
+/**
+ * Module specifiers resolved from the Host's own installation, runtime home
+ * first. A version that lacks a package simply skips it.
+ */
+const SESSION_PACKAGES = ['@deepseek-ai/dsh-session-store', '@deepseek-ai/dsh-session']
 
 /**
  * Walk up from a resolved entry file to the package root that owns it.
  * @param {string} file - absolute file path.
+ * @param {string} packageName - manifest name expected at the package root.
  * @returns {string | undefined} directory whose `package.json` names the package.
  */
-function packageRootOf(file) {
+function packageRootOf(file, packageName) {
   let directory = dirname(file)
   for (let depth = 0; depth < 5; depth += 1) {
     const manifest = join(directory, 'package.json')
     if (existsSync(manifest)) {
       try {
         const parsed = JSON.parse(readFileSync(manifest, 'utf8'))
-        if (parsed?.name === SESSION_PACKAGE_NAME) return directory
+        if (parsed?.name === packageName) return directory
       } catch { /* unreadable manifest: keep walking */ }
     }
     const parent = dirname(directory)
@@ -73,28 +80,47 @@ function anchors(ctx) {
 }
 
 /**
- * Candidate module file URLs for the Session package, most-likely-Host instance
- * first. A source checkout loads `src/index.ts` through the TypeScript loader;
- * an installed deployment loads `lib/index.js`.
+ * Candidate module file URLs for the packages that may export the host's
+ * `appendPluginRecord()`, most-likely-Host instance first. A source checkout
+ * loads `src/index.ts` through the TypeScript loader; an installed deployment
+ * loads `lib/index.js`. In 0.3.x `dsh-session-store` owns the runtime writer
+ * and `dsh-session` no longer exports it; probing is what picks the right one.
  * @param {object} ctx - plugin context.
  * @returns {string[]} unique candidate URLs.
  */
 export function sessionModuleCandidates(ctx) {
   const urls = new Set()
   for (const anchor of anchors(ctx)) {
-    let packageDir
+    let require
     try {
-      const resolved = createRequire(anchor).resolve(SESSION_PACKAGE)
-      packageDir = packageRootOf(realpathSync(resolved))
+      require = createRequire(anchor)
     } catch {
       continue
     }
-    if (packageDir === undefined) continue
-    for (const entry of [join(packageDir, 'src', 'index.ts'), join(packageDir, 'lib', 'index.js')]) {
-      if (!existsSync(entry)) continue
+    for (const specifier of SESSION_PACKAGES) {
+      let resolved
       try {
-        urls.add(pathToFileURL(realpathSync(entry)).href)
-      } catch { /* unreadable candidate */ }
+        resolved = require.resolve(specifier)
+      } catch {
+        continue
+      }
+      let packageDir
+      try {
+        packageDir = packageRootOf(realpathSync(resolved), specifier)
+      } catch {
+        continue
+      }
+      if (packageDir === undefined) continue
+      for (const entry of [
+        join(packageDir, 'src', 'index.ts'),
+        join(packageDir, 'lib', 'index.js'),
+        resolved,
+      ]) {
+        if (!existsSync(entry)) continue
+        try {
+          urls.add(pathToFileURL(realpathSync(entry)).href)
+        } catch { /* unreadable candidate */ }
+      }
     }
   }
   return [...urls]

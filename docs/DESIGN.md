@@ -22,10 +22,13 @@ format migration. Readers that do not know the type retain and skip it. This is 
 
 One subtlety makes it non-trivial for an out-of-repo plugin: `appendPluginRecord()` commits through a
 module-private binding whose closure checks the private brand of the `Session` class. Calling it from a
-*different copy* of `@deepseek-ai/dsh-session` throws `TypeError`. The Host may load that package from
-source (a source checkout runs it through the TypeScript loader) or from its build output, so the plugin
-resolves the package from the profile's own `node_modules`, tries the source entry and then the built one,
-and keeps the first candidate that accepts a real append. Failure is silent and the card is simply absent.
+*different copy* of the Session module throws `TypeError`. DSH 0.2.x exports the function from
+`@deepseek-ai/dsh-session`, while DSH 0.3.0 moved the runtime `Session` and the writer into
+`@deepseek-ai/dsh-session-store` (the old package now holds definitions only). The Host may load the module
+from source (a source checkout runs it through the TypeScript loader) or from its build output, so the
+plugin resolves both package homes from the Host's anchors, tries the source entry and then the built one,
+and keeps the first candidate that accepts a real append. A version without one package simply skips it,
+which keeps the same bundle working on both 0.2.x and 0.3.x. Failure is silent and the card is simply absent.
 
 ### 2. The session key needs an explicit header
 

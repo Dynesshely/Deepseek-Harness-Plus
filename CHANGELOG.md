@@ -4,6 +4,15 @@ All notable changes to this bundle are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- DSH 0.3.0 moved `appendPluginRecord()` from `@deepseek-ai/dsh-session` to `@deepseek-ai/dsh-session-store`.
+  The record writer now resolves both package homes (probing the runtime package first and keeping the
+  first module instance that accepts the session), so the per-Turn route card is written again on 0.3.x
+  hosts while 0.2.x hosts keep working.
+
 ## [0.1.1] — 2026-11-15
 
 ### Added
