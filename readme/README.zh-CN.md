@@ -45,52 +45,16 @@
 
 <table>
 <tr>
-<td width="50%" valign="top">
-<a href="../packages/dsh-plugin-wakatime/README.md"><img src="../packages/dsh-plugin-wakatime/icon.svg" width="40" height="40" alt="WakaTime 图标"></a><br>
-<b><a href="../packages/dsh-plugin-wakatime/README.md">WakaTime</a></b><br>
-<sub><code>dsh-plugin-wakatime</code></sub><br><br>
-把 AI 编程时间上报到 WakaTime，并提供本地用量页面。<br><br>
-<sub><a href="../packages/dsh-plugin-wakatime/LICENSE">MIT</a> · <a href="../packages/dsh-plugin-wakatime/README.md">打开 README →</a></sub>
-</td>
-<td width="50%" valign="top">
-<a href="../packages/dsh-plugin-portara/README.md"><img src="../packages/dsh-plugin-portara/icon.svg" width="40" height="40" alt="Portara 图标"></a><br>
-<b><a href="../packages/dsh-plugin-portara/README.md">Portara</a></b><br>
-<sub><code>dsh-plugin-portara</code></sub><br><br>
-直接在对话流中显示每条回复的网关路由。<br><br>
-<sub><a href="../packages/dsh-plugin-portara/LICENSE">MIT</a> · <a href="../packages/dsh-plugin-portara/README.md">打开 README →</a></sub>
-</td>
+<td width="50%" valign="top"><a href="../packages/dsh-plugin-wakatime/README.md"><img src="../docs/images/plugin-cards/zh-CN/wakatime.svg" width="100%" alt="WakaTime —— 打开 README"></a></td>
+<td width="50%" valign="top"><a href="../packages/dsh-plugin-portara/README.md"><img src="../docs/images/plugin-cards/zh-CN/portara.svg" width="100%" alt="Portara —— 打开 README"></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top">
-<a href="../packages/dsh-plugin-notify/session-notifier/README.md"><img src="../packages/dsh-plugin-notify/session-notifier/icon.svg" width="40" height="40" alt="Session Notifier 图标"></a><br>
-<b><a href="../packages/dsh-plugin-notify/session-notifier/README.md">Session Notifier</a></b><br>
-<sub><code>dsh-session-notifier</code></sub><br><br>
-会话真正需要你时，播放提示音并发送桌面通知。<br><br>
-<sub><a href="../packages/dsh-plugin-notify/LICENSE">MIT</a> · <a href="../packages/dsh-plugin-notify/session-notifier/README.md">打开 README →</a></sub>
-</td>
-<td width="50%" valign="top">
-<a href="../packages/dsh-plugin-btw/README.md"><img src="../packages/dsh-plugin-btw/icon.svg" width="40" height="40" alt="BTW 图标"></a><br>
-<b><a href="../packages/dsh-plugin-btw/README.md">BTW</a></b><br>
-<sub><code>dsh-plugin-btw</code></sub><br><br>
-用 <code>/btw</code> 在右侧栏开启侧线程，不碰主上下文。<br><br>
-<sub><a href="../packages/dsh-plugin-btw/LICENSE">MIT</a> · <a href="../packages/dsh-plugin-btw/README.md">打开 README →</a></sub>
-</td>
+<td width="50%" valign="top"><a href="../packages/dsh-plugin-notify/session-notifier/README.md"><img src="../docs/images/plugin-cards/zh-CN/notify.svg" width="100%" alt="Session Notifier —— 打开 README"></a></td>
+<td width="50%" valign="top"><a href="../packages/dsh-plugin-btw/README.md"><img src="../docs/images/plugin-cards/zh-CN/btw.svg" width="100%" alt="BTW —— 打开 README"></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top">
-<a href="../packages/dsh-plugin-dragable/README.md"><img src="../packages/dsh-plugin-dragable/icon.svg" width="40" height="40" alt="Draggable Files 图标"></a><br>
-<b><a href="../packages/dsh-plugin-dragable/README.md">Draggable Files</a></b><br>
-<sub><code>dsh-plugin-dragable</code></sub><br><br>
-让工作区文件行、文件卡片、对话路径和 <code>@</code> 提及都可以拖拽。<br><br>
-<sub><a href="../packages/dsh-plugin-dragable/LICENSE">MIT</a> · <a href="../packages/dsh-plugin-dragable/README.md">打开 README →</a></sub>
-</td>
-<td width="50%" valign="top">
-<a href="../packages/dsh-plugin-endurance/README.md"><img src="../packages/dsh-plugin-endurance/icon.svg" width="40" height="40" alt="Endurance 图标"></a><br>
-<b><a href="../packages/dsh-plugin-endurance/README.md">Endurance</a></b><br>
-<sub><code>dsh-plugin-endurance</code></sub><br><br>
-用收敛检查守住长任务，直到真正稳定。<br><br>
-<sub><a href="../packages/dsh-plugin-endurance/LICENSE">MIT</a> · <a href="../packages/dsh-plugin-endurance/README.md">打开 README →</a></sub>
-</td>
+<td width="50%" valign="top"><a href="../packages/dsh-plugin-dragable/README.md"><img src="../docs/images/plugin-cards/zh-CN/dragable.svg" width="100%" alt="Draggable Files —— 打开 README"></a></td>
+<td width="50%" valign="top"><a href="../packages/dsh-plugin-endurance/README.md"><img src="../docs/images/plugin-cards/zh-CN/endurance.svg" width="100%" alt="Endurance —— 打开 README"></a></td>
 </tr>
 </table>
 

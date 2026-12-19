@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" role="img" aria-label="WakaTime —— 打开 README">
+<title>WakaTime —— 打开 README</title>
+<defs>
+<linearGradient id="wakatime-card-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+<radialGradient id="wakatime-card-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#4d8dff" stop-opacity="0.26"/><stop offset="1" stop-color="#4d8dff" stop-opacity="0"/></radialGradient>
+<pattern id="wakatime-card-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#9fb3d4" stroke-opacity="0.06"/></pattern>
+<clipPath id="wakatime-card-clip"><rect width="720" height="180"/></clipPath>
+</defs>
+<g clip-path="url(#wakatime-card-clip)">
+<rect width="720" height="180" fill="url(#wakatime-card-bg)"/>
+<rect width="720" height="180" fill="url(#wakatime-card-grid)"/>
+<circle cx="82" cy="92" r="120" fill="url(#wakatime-card-glow)"/>
+<rect x="0.5" y="0.5" width="719" height="179" fill="none" stroke="#22314a"/>
+<rect x="0" y="0" width="720" height="3" fill="#4d8dff"/>
+<rect x="26" y="30" width="120" height="120" rx="26" fill="#0d1526" stroke="#2b3f60"/>
+<svg x="40" y="44" width="92" height="92" viewBox="0 0 32 32" style="color:#3f8cff">
+  
+  
+  <!-- Everything is stroke-based with round caps so the glyph stays legible at 16px and follows
+       the surrounding text color when the host themes it; the inline color is only a fallback. -->
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- stopwatch crown -->
+    <path d="M12.75 4.5h6.5" />
+    <path d="M16 4.5v3.7" />
+    <!-- dial -->
+    <circle cx="16" cy="18.5" r="10" />
+    <!-- elapsed arc, a quarter turn of the same ring -->
+    <path d="M16 8.5a10 10 0 0 1 8.66 5" stroke-opacity=".45" stroke-width="2.6" />
+    <!-- prompt chevron -->
+    <path d="M12.6 14.9l3.4 3.4-3.4 3.4" />
+    <!-- cursor -->
+    <path d="M19.3 21.7h4.1" />
+  </g>
+</svg>
+<text x="172" y="72" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" fill="#f1f6ff">WakaTime</text>
+<text x="174" y="100" font-family="Consolas, monospace" font-size="17" fill="#8ea5c8">dsh-plugin-wakatime</text>
+<text x="174" y="139" font-family="Segoe UI, system-ui, -apple-system, 'Microsoft YaHei', sans-serif" font-size="22" fill="#a9bad4">把 AI 编程时间上报到 WakaTime</text>
+<text x="694" y="104" text-anchor="end" font-family="Segoe UI, system-ui, sans-serif" font-size="30" fill="#4d8dff">→</text>
+</g>
+</svg>

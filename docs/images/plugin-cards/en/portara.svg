@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" role="img" aria-label="Portara — open README">
+<title>Portara — open README</title>
+<defs>
+<linearGradient id="portara-card-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+<radialGradient id="portara-card-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#a78bfa" stop-opacity="0.26"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+<pattern id="portara-card-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#9fb3d4" stroke-opacity="0.06"/></pattern>
+<clipPath id="portara-card-clip"><rect width="720" height="180"/></clipPath>
+</defs>
+<g clip-path="url(#portara-card-clip)">
+<rect width="720" height="180" fill="url(#portara-card-bg)"/>
+<rect width="720" height="180" fill="url(#portara-card-grid)"/>
+<circle cx="82" cy="92" r="120" fill="url(#portara-card-glow)"/>
+<rect x="0.5" y="0.5" width="719" height="179" fill="none" stroke="#22314a"/>
+<rect x="0" y="0" width="720" height="3" fill="#a78bfa"/>
+<rect x="26" y="30" width="120" height="120" rx="26" fill="#0d1526" stroke="#2b3f60"/>
+<svg x="40" y="44" width="92" height="92" viewBox="0 0 64 64">
+  <!-- Portara 品牌标记：阿波罗神庙的巨型门（Portara，「门」），与 AI 网关同构——请求经由它穿过。
+       图形与渐变取自 Portara 官方品牌标记，这里按 64 网格等比放大一倍，
+       透明底、纯矢量。 -->
+  
+  <defs>
+    <linearGradient id="portara-gate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b8cff"/>
+      <stop offset="1" stop-color="#8f6bff"/>
+    </linearGradient>
+  </defs>
+  <path d="M13 54V26.4a19 19 0 0 1 38 0V54H13ZM22.6 54V27.4a9.4 9.4 0 0 1 18.8 0V54h-18.8Z" fill="url(#portara-gate)" fill-rule="evenodd"/>
+</svg>
+<text x="172" y="72" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" fill="#f1f6ff">Portara</text>
+<text x="174" y="100" font-family="Consolas, monospace" font-size="17" fill="#8ea5c8">dsh-plugin-portara</text>
+<text x="174" y="139" font-family="Segoe UI, system-ui, -apple-system, 'Microsoft YaHei', sans-serif" font-size="22" fill="#a9bad4">Gateway routes in the chat stream</text>
+<text x="694" y="104" text-anchor="end" font-family="Segoe UI, system-ui, sans-serif" font-size="30" fill="#a78bfa">→</text>
+</g>
+</svg>

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" role="img" aria-label="Session Notifier — open README">
+<title>Session Notifier — open README</title>
+<defs>
+<linearGradient id="notify-card-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+<radialGradient id="notify-card-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#4d6bfe" stop-opacity="0.26"/><stop offset="1" stop-color="#4d6bfe" stop-opacity="0"/></radialGradient>
+<pattern id="notify-card-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#9fb3d4" stroke-opacity="0.06"/></pattern>
+<clipPath id="notify-card-clip"><rect width="720" height="180"/></clipPath>
+</defs>
+<g clip-path="url(#notify-card-clip)">
+<rect width="720" height="180" fill="url(#notify-card-bg)"/>
+<rect width="720" height="180" fill="url(#notify-card-grid)"/>
+<circle cx="82" cy="92" r="120" fill="url(#notify-card-glow)"/>
+<rect x="0.5" y="0.5" width="719" height="179" fill="none" stroke="#22314a"/>
+<rect x="0" y="0" width="720" height="3" fill="#4d6bfe"/>
+<rect x="26" y="30" width="120" height="120" rx="26" fill="#0d1526" stroke="#2b3f60"/>
+<svg x="40" y="44" width="92" height="92" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080A11"/>
+      <stop offset="0.55" stop-color="#0C1020"/>
+      <stop offset="1" stop-color="#131A2E"/>
+    </linearGradient>
+    <radialGradient id="bloom" cx="0.5" cy="0.45" r="0.5">
+      <stop offset="0" stop-color="#4D6BFE" stop-opacity="0.50"/>
+      <stop offset="0.55" stop-color="#3B54D6" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#4D6BFE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="disc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4D6BFE" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#8FA5FF" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FA5FF" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0.18"/>
+    </linearGradient>
+    <clipPath id="clip"><rect width="256" height="256" rx="56"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="256" height="256" fill="url(#bg)"/>
+    <circle cx="128" cy="118" r="104" fill="url(#bloom)"/>
+    <circle cx="128" cy="118" r="78" fill="url(#disc)" stroke="url(#ring)" stroke-width="1.6"/>
+    <circle cx="128" cy="118" r="62" fill="none" stroke="#8FA5FF" stroke-opacity="0.14"/>
+    <g transform="translate(128 122) scale(2.55)">
+      <circle cx="0" cy="-30" r="4.4" fill="#E8EDFF"/>
+      <path d="M0 -24 C-12.5 -24 -21.5 -14.5 -21.5 -2 L-21.5 9.5 C-21.5 14.5 -24.5 18 -28.5 21.5 C-31.5 24.3 -29.6 29 -24.8 29 L24.8 29 C29.6 29 31.5 24.3 28.5 21.5 C24.5 18 21.5 14.5 21.5 9.5 L21.5 -2 C21.5 -14.5 12.5 -24 0 -24 Z" fill="none" stroke="#E8EDFF" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M-8 34 a 8 8 0 0 0 16 0" fill="none" stroke="#E8EDFF" stroke-width="1.7" stroke-linecap="round"/>
+    </g>
+    <circle cx="191" cy="73" r="4" fill="#22D3EE"/>
+    <path d="M191 61v7M186 65h10" stroke="#22D3EE" stroke-opacity="0.5" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="63" cy="189" r="3" fill="#8FA5FF" opacity="0.7"/>
+  </g>
+</svg>
+<text x="172" y="72" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" fill="#f1f6ff">Session Notifier</text>
+<text x="174" y="100" font-family="Consolas, monospace" font-size="17" fill="#8ea5c8">dsh-session-notifier</text>
+<text x="174" y="139" font-family="Segoe UI, system-ui, -apple-system, 'Microsoft YaHei', sans-serif" font-size="22" fill="#a9bad4">Chime + desktop alerts when you're needed</text>
+<text x="694" y="104" text-anchor="end" font-family="Segoe UI, system-ui, sans-serif" font-size="30" fill="#4d6bfe">→</text>
+</g>
+</svg>

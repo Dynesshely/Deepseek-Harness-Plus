@@ -45,52 +45,16 @@ Click any card to open the plugin README.
 
 <table>
 <tr>
-<td width="50%" valign="top">
-<a href="packages/dsh-plugin-wakatime/README.md"><img src="packages/dsh-plugin-wakatime/icon.svg" width="40" height="40" alt="WakaTime icon"></a><br>
-<b><a href="packages/dsh-plugin-wakatime/README.md">WakaTime</a></b><br>
-<sub><code>dsh-plugin-wakatime</code></sub><br><br>
-Reports AI coding time to WakaTime and ships a local usage page.<br><br>
-<sub><a href="packages/dsh-plugin-wakatime/LICENSE">MIT</a> · <a href="packages/dsh-plugin-wakatime/README.md">Open README →</a></sub>
-</td>
-<td width="50%" valign="top">
-<a href="packages/dsh-plugin-portara/README.md"><img src="packages/dsh-plugin-portara/icon.svg" width="40" height="40" alt="Portara icon"></a><br>
-<b><a href="packages/dsh-plugin-portara/README.md">Portara</a></b><br>
-<sub><code>dsh-plugin-portara</code></sub><br><br>
-Shows the gateway route behind each reply, directly in the chat stream.<br><br>
-<sub><a href="packages/dsh-plugin-portara/LICENSE">MIT</a> · <a href="packages/dsh-plugin-portara/README.md">Open README →</a></sub>
-</td>
+<td width="50%" valign="top"><a href="packages/dsh-plugin-wakatime/README.md"><img src="docs/images/plugin-cards/en/wakatime.svg" width="100%" alt="WakaTime — open README"></a></td>
+<td width="50%" valign="top"><a href="packages/dsh-plugin-portara/README.md"><img src="docs/images/plugin-cards/en/portara.svg" width="100%" alt="Portara — open README"></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top">
-<a href="packages/dsh-plugin-notify/session-notifier/README.md"><img src="packages/dsh-plugin-notify/session-notifier/icon.svg" width="40" height="40" alt="Session Notifier icon"></a><br>
-<b><a href="packages/dsh-plugin-notify/session-notifier/README.md">Session Notifier</a></b><br>
-<sub><code>dsh-session-notifier</code></sub><br><br>
-Chimes and raises a desktop notification when a session genuinely needs you.<br><br>
-<sub><a href="packages/dsh-plugin-notify/LICENSE">MIT</a> · <a href="packages/dsh-plugin-notify/session-notifier/README.md">Open README →</a></sub>
-</td>
-<td width="50%" valign="top">
-<a href="packages/dsh-plugin-btw/README.md"><img src="packages/dsh-plugin-btw/icon.svg" width="40" height="40" alt="BTW icon"></a><br>
-<b><a href="packages/dsh-plugin-btw/README.md">BTW</a></b><br>
-<sub><code>dsh-plugin-btw</code></sub><br><br>
-Opens <code>/btw</code> side questions in a right-sidebar thread without touching the main context.<br><br>
-<sub><a href="packages/dsh-plugin-btw/LICENSE">MIT</a> · <a href="packages/dsh-plugin-btw/README.md">Open README →</a></sub>
-</td>
+<td width="50%" valign="top"><a href="packages/dsh-plugin-notify/session-notifier/README.md"><img src="docs/images/plugin-cards/en/notify.svg" width="100%" alt="Session Notifier — open README"></a></td>
+<td width="50%" valign="top"><a href="packages/dsh-plugin-btw/README.md"><img src="docs/images/plugin-cards/en/btw.svg" width="100%" alt="BTW — open README"></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top">
-<a href="packages/dsh-plugin-dragable/README.md"><img src="packages/dsh-plugin-dragable/icon.svg" width="40" height="40" alt="Draggable Files icon"></a><br>
-<b><a href="packages/dsh-plugin-dragable/README.md">Draggable Files</a></b><br>
-<sub><code>dsh-plugin-dragable</code></sub><br><br>
-Makes workspace rows, file cards, chat paths, and <code>@</code> mentions draggable.<br><br>
-<sub><a href="packages/dsh-plugin-dragable/LICENSE">MIT</a> · <a href="packages/dsh-plugin-dragable/README.md">Open README →</a></sub>
-</td>
-<td width="50%" valign="top">
-<a href="packages/dsh-plugin-endurance/README.md"><img src="packages/dsh-plugin-endurance/icon.svg" width="40" height="40" alt="Endurance icon"></a><br>
-<b><a href="packages/dsh-plugin-endurance/README.md">Endurance</a></b><br>
-<sub><code>dsh-plugin-endurance</code></sub><br><br>
-Keeps long-running tasks under convergence checks until they truly settle.<br><br>
-<sub><a href="packages/dsh-plugin-endurance/LICENSE">MIT</a> · <a href="packages/dsh-plugin-endurance/README.md">Open README →</a></sub>
-</td>
+<td width="50%" valign="top"><a href="packages/dsh-plugin-dragable/README.md"><img src="docs/images/plugin-cards/en/dragable.svg" width="100%" alt="Draggable Files — open README"></a></td>
+<td width="50%" valign="top"><a href="packages/dsh-plugin-endurance/README.md"><img src="docs/images/plugin-cards/en/endurance.svg" width="100%" alt="Endurance — open README"></a></td>
 </tr>
 </table>
 

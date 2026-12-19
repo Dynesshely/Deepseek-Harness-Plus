@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" role="img" aria-label="Draggable Files —— 打开 README">
+<title>Draggable Files —— 打开 README</title>
+<defs>
+<linearGradient id="dragable-card-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+<radialGradient id="dragable-card-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#45e7a4" stop-opacity="0.26"/><stop offset="1" stop-color="#45e7a4" stop-opacity="0"/></radialGradient>
+<pattern id="dragable-card-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#9fb3d4" stroke-opacity="0.06"/></pattern>
+<clipPath id="dragable-card-clip"><rect width="720" height="180"/></clipPath>
+</defs>
+<g clip-path="url(#dragable-card-clip)">
+<rect width="720" height="180" fill="url(#dragable-card-bg)"/>
+<rect width="720" height="180" fill="url(#dragable-card-grid)"/>
+<circle cx="82" cy="92" r="120" fill="url(#dragable-card-glow)"/>
+<rect x="0.5" y="0.5" width="719" height="179" fill="none" stroke="#22314a"/>
+<rect x="0" y="0" width="720" height="3" fill="#45e7a4"/>
+<rect x="26" y="30" width="120" height="120" rx="26" fill="#0d1526" stroke="#2b3f60"/>
+<svg x="40" y="44" width="92" height="92" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080B12"/>
+      <stop offset="0.55" stop-color="#0C1220"/>
+      <stop offset="1" stop-color="#111C33"/>
+    </linearGradient>
+    <radialGradient id="bloom" cx="0.5" cy="0.45" r="0.5">
+      <stop offset="0" stop-color="#3F6BFF" stop-opacity="0.42"/>
+      <stop offset="0.6" stop-color="#3050E8" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3050E8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="doc" x1="74" y1="54" x2="162" y2="202" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#69B9FF"/>
+      <stop offset="1" stop-color="#324DE2"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="176" y1="128" x2="220" y2="128" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#45E7A4"/>
+      <stop offset="1" stop-color="#05909D"/>
+    </linearGradient>
+    <clipPath id="clip"><rect width="256" height="256" rx="56"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="256" height="256" fill="url(#bg)"/>
+    <circle cx="128" cy="128" r="108" fill="url(#bloom)"/>
+    <rect x="0.5" y="0.5" width="255" height="255" rx="56" fill="none" stroke="#22314A"/>
+    <rect x="74" y="54" width="88" height="148" rx="14" fill="url(#doc)"/>
+    <g stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="8" stroke-linecap="round">
+      <path d="M94 96h48"/>
+      <path d="M94 120h48"/>
+      <path d="M94 144h30"/>
+    </g>
+    <g stroke="url(#arrow)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M176 128h40"/>
+      <path d="M202 112l16 16-16 16"/>
+    </g>
+    <circle cx="216" cy="90" r="4" fill="#45E7A4" opacity="0.9"/>
+  </g>
+</svg>
+<text x="172" y="72" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" fill="#f1f6ff">Draggable Files</text>
+<text x="174" y="100" font-family="Consolas, monospace" font-size="17" fill="#8ea5c8">dsh-plugin-dragable</text>
+<text x="174" y="139" font-family="Segoe UI, system-ui, -apple-system, 'Microsoft YaHei', sans-serif" font-size="22" fill="#a9bad4">把文件从 DeepSeek Harness 拖出去</text>
+<text x="694" y="104" text-anchor="end" font-family="Segoe UI, system-ui, sans-serif" font-size="30" fill="#45e7a4">→</text>
+</g>
+</svg>
