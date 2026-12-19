@@ -1,0 +1,12 @@
+# Dependencies (this plugin has none, but a local install may create them) and build output.
+node_modules/
+pnpm-lock.yaml
+
+# Editor / OS noise.
+.DS_Store
+Thumbs.db
+*.log
+
+# Local scratch: never part of the project.
+.meta/
+scratch/

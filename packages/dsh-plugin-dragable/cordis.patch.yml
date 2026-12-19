@@ -1,0 +1,9 @@
+# dsh-plugin-dragable 的 profile 补丁层。
+#
+# 只插入一条 Host 入口。插件的行为全部在浏览器半边（client.js），由 package.json
+# 的 dsh.client 声明；Host 半边保持惰性，只为让插件在插件列表里有自己的条目。
+#
+# 没有可配置项：识别规则、大小上限都按下面这些默认值执行。
+- insert:
+    - id: dragable
+      name: dsh-plugin-dragable

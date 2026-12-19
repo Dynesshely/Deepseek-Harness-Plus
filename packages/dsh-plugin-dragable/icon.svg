@@ -1,0 +1,23 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 主体：一张文件，右边一只"拖出去"的箭头 -->
+  <rect x="4.75" y="6.5" width="14" height="23" rx="2.6" fill="url(#dragable-doc)" />
+  <g stroke="#FFFFFF" stroke-opacity="0.62" stroke-width="1.6" stroke-linecap="round">
+    <path d="M8.4 13.1h6.8" />
+    <path d="M8.4 17.9h6.8" />
+    <path d="M8.4 22.7h4.2" />
+  </g>
+  <g stroke="url(#dragable-arrow)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21.4 18h8.9" />
+    <path d="M26.4 13.4 31 18l-4.6 4.6" />
+  </g>
+  <defs>
+    <linearGradient id="dragable-doc" x1="4.75" y1="6.5" x2="18.75" y2="29.5" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#69B9FF" />
+      <stop offset="1" stop-color="#324DE2" />
+    </linearGradient>
+    <linearGradient id="dragable-arrow" x1="21.4" y1="18" x2="31" y2="18" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#45E7A4" />
+      <stop offset="1" stop-color="#05909D" />
+    </linearGradient>
+  </defs>
+</svg>
