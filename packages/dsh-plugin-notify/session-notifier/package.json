@@ -5,11 +5,13 @@
   "type": "module",
   "description": "DSH web plugin: a chime and a desktop notification when a session needs your answer, an approval, or has genuinely stopped for you.",
   "main": "index.js",
+  "icon": "./icon.svg",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
     "./package.json": "./package.json",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
@@ -17,6 +19,7 @@
     "cordis.patch.yml",
     "locale",
     "tools",
+    "icon.svg",
     "README.md"
   ],
   "engines": {
