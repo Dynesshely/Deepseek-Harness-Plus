@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/Dynesshely/Deepseek-Harness-Plus/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dynesshely/Deepseek-Harness-Plus/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3da639?style=flat-square"></a>
-  <img alt="Node >= 20" src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white">
+  <img alt="Node.js 20+" src="https://img.shields.io/badge/node-20%2B-339933?style=flat-square&logo=node.js&logoColor=white">
   <img alt="pnpm 9" src="https://img.shields.io/badge/pnpm-9-F69220?style=flat-square&logo=pnpm&logoColor=white">
   <img alt="6 plugins" src="https://img.shields.io/badge/plugins-6-4d8dff?style=flat-square">
 </p>
