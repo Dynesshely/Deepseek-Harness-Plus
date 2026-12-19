@@ -8,7 +8,8 @@
   "icon": "./icon.svg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Dynesshely/dsh-plugin-dragable.git"
+    "url": "git+https://github.com/Dynesshely/Deepseek-Harness-Plus.git",
+    "directory": "packages/dsh-plugin-dragable"
   },
   "exports": {
     ".": "./index.js",
@@ -42,5 +43,9 @@
         "@deepseek-ai/dsh-client-ui-file-drag"
       ]
     }
+  },
+  "homepage": "https://github.com/Dynesshely/Deepseek-Harness-Plus/tree/main/packages/dsh-plugin-dragable#readme",
+  "bugs": {
+    "url": "https://github.com/Dynesshely/Deepseek-Harness-Plus/issues"
   }
 }

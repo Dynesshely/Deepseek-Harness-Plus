@@ -5,10 +5,11 @@
   "type": "module",
   "license": "MIT",
   "author": "Dynesshely",
-  "homepage": "https://github.com/Dynesshely/dsh-plugin-wakatime",
+  "homepage": "https://github.com/Dynesshely/Deepseek-Harness-Plus/tree/main/packages/dsh-plugin-wakatime#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Dynesshely/dsh-plugin-wakatime.git"
+    "url": "git+https://github.com/Dynesshely/Deepseek-Harness-Plus.git",
+    "directory": "packages/dsh-plugin-wakatime"
   },
   "exports": {
     ".": "./index.js",
@@ -53,5 +54,8 @@
   ],
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.18.4"
+  },
+  "bugs": {
+    "url": "https://github.com/Dynesshely/Deepseek-Harness-Plus/issues"
   }
 }

@@ -49,10 +49,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Dynesshely/dsh-plugin-endurance.git"
+    "url": "git+https://github.com/Dynesshely/Deepseek-Harness-Plus.git",
+    "directory": "packages/dsh-plugin-endurance"
   },
-  "homepage": "https://github.com/Dynesshely/dsh-plugin-endurance#readme",
+  "homepage": "https://github.com/Dynesshely/Deepseek-Harness-Plus/tree/main/packages/dsh-plugin-endurance#readme",
   "bugs": {
-    "url": "https://github.com/Dynesshely/dsh-plugin-endurance/issues"
+    "url": "https://github.com/Dynesshely/Deepseek-Harness-Plus/issues"
   }
 }

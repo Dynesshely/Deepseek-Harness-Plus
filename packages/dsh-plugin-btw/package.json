@@ -44,5 +44,14 @@
     "node": ">=20",
     "dsh": ">=0.2.2-alpha.2 <0.3.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dynesshely/Deepseek-Harness-Plus.git",
+    "directory": "packages/dsh-plugin-btw"
+  },
+  "homepage": "https://github.com/Dynesshely/Deepseek-Harness-Plus/tree/main/packages/dsh-plugin-btw#readme",
+  "bugs": {
+    "url": "https://github.com/Dynesshely/Deepseek-Harness-Plus/issues"
+  }
 }

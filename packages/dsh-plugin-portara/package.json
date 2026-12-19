@@ -45,5 +45,14 @@
   "engines": {
     "node": ">=20"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dynesshely/Deepseek-Harness-Plus.git",
+    "directory": "packages/dsh-plugin-portara"
+  },
+  "homepage": "https://github.com/Dynesshely/Deepseek-Harness-Plus/tree/main/packages/dsh-plugin-portara#readme",
+  "bugs": {
+    "url": "https://github.com/Dynesshely/Deepseek-Harness-Plus/issues"
+  }
 }
