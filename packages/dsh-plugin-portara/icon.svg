@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Portara">
+  <!-- Portara 品牌标记：阿波罗神庙的巨型门（Portara，「门」），与 AI 网关同构——请求经由它穿过。
+       图形与渐变取自 Portara 官方品牌标记，这里按 64 网格等比放大一倍，
+       透明底、纯矢量。 -->
+  <title>Portara</title>
+  <defs>
+    <linearGradient id="portara-gate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b8cff"/>
+      <stop offset="1" stop-color="#8f6bff"/>
+    </linearGradient>
+  </defs>
+  <path d="M13 54V26.4a19 19 0 0 1 38 0V54H13ZM22.6 54V27.4a9.4 9.4 0 0 1 18.8 0V54h-18.8Z" fill="url(#portara-gate)" fill-rule="evenodd"/>
+</svg>
