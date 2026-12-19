@@ -7,7 +7,6 @@
 - **提交信息一律用英文。** subject 与 body 都用英文，不要写中文提交信息。
 - 采用 Conventional Commits 风格：`feat:` / `fix:` / `docs:` / `test:` / `chore:` / `refactor:`。
 - subject 用祈使句、不超过约 72 字符；细节放 body，每条一行、`-` 开头。
-- 除非用户明确要求，不要自行 `git commit` / `git push`；需要时先问。
 
 ## 文档与文案语言
 
