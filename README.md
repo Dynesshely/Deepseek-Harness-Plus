@@ -29,14 +29,14 @@
 | <img src="packages/dsh-plugin-portara/icon.svg" width="20" alt=""> **[Portara](packages/dsh-plugin-portara/README.md)**<br><sub>`dsh-plugin-portara`</sub> | Shows the gateway route behind each reply, directly in the chat stream. | `packages/dsh-plugin-portara` |
 | <img src="packages/dsh-plugin-notify/session-notifier/icon.svg" width="20" alt=""> **[Session Notifier](packages/dsh-plugin-notify/session-notifier/README.md)**<br><sub>`dsh-session-notifier`</sub> | Chimes and raises a desktop notification when a session genuinely needs you. | `packages/dsh-plugin-notify/session-notifier` |
 | <img src="packages/dsh-plugin-btw/icon.svg" width="20" alt=""> **[BTW](packages/dsh-plugin-btw/README.md)**<br><sub>`dsh-plugin-btw`</sub> | Opens `/btw` side questions in a right-sidebar thread without touching the main context. | `packages/dsh-plugin-btw` |
-| <img src="packages/dsh-plugin-dragable/icon.svg" width="20" alt=""> **[Dragable Files](packages/dsh-plugin-dragable/README.md)**<br><sub>`dsh-plugin-dragable`</sub> | Makes workspace rows, file cards, chat paths, and `@` mentions draggable. | `packages/dsh-plugin-dragable` |
+| <img src="packages/dsh-plugin-dragable/icon.svg" width="20" alt=""> **[Draggable Files](packages/dsh-plugin-dragable/README.md)**<br><sub>`dsh-plugin-dragable`</sub> | Makes workspace rows, file cards, chat paths, and `@` mentions draggable. | `packages/dsh-plugin-dragable` |
 | <img src="packages/dsh-plugin-endurance/icon.svg" width="20" alt=""> **[Endurance](packages/dsh-plugin-endurance/README.md)**<br><sub>`dsh-plugin-endurance`</sub> | Keeps long-running tasks under convergence checks until they truly settle. | `packages/dsh-plugin-endurance` |
 
 ## Why this layout
 
 - **One maintenance surface** — one CI workflow, one lockfile, one house style, one place to review changes.
 - **Independent plugins** — every package keeps its own manifest, client artifact, configuration, tests, and plugin row.
-- **No permission blending** — the host-only Endurance tools and the client-only Dragable DOM layer are never packed into a UI plugin.
+- **No permission blending** — the host-only Endurance tools and the client-only Draggable DOM layer are never packed into a UI plugin.
 - **One banner system** — every plugin banner uses the same 1600×600 canvas with square corners.
 
 ## Install

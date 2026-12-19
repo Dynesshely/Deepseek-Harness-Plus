@@ -1,8 +1,8 @@
 <div align="center">
-  <img src="docs/poster.svg" alt="Dragable Files — drag files out of DeepSeek Harness" width="100%" />
+  <img src="docs/poster.svg" alt="Draggable Files — drag files out of DeepSeek Harness" width="100%" />
 </div>
 
-# Dragable Files
+# Draggable Files
 
 A plugin for [DeepSeek Harness][dsh] that makes the files it already shows
 draggable. Grab a row in the workspace tree, a file card a turn delivered, or a
@@ -54,7 +54,7 @@ into another application as a real file.
 The plugin is a local bundle.
 
 1. In the Harness, open **Plugins** → **Add plugin** and pick this directory.
-2. Enable **Dragable files** in the plugin list.
+2. Enable **Draggable files** in the plugin list.
 
 From an agent session that has the plugin manager tool:
 

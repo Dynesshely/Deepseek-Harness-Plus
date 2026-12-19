@@ -1,8 +1,8 @@
 <div align="center">
-  <img src="docs/poster.svg" alt="Dragable Files —— 把文件从 DeepSeek Harness 里拖出去" width="100%" />
+  <img src="docs/poster.svg" alt="Draggable Files —— 把文件从 DeepSeek Harness 里拖出去" width="100%" />
 </div>
 
-# Dragable Files
+# Draggable Files
 
 [DeepSeek Harness][dsh] 的插件，让界面上已经显示出来的文件变成可拖拽的。
 工作区文件树里的一行、回合交付的文件卡片、对话里打印的路径，都可以拖进输入框变成附件，

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Dragable files",
+    "title": "Draggable files",
     "description": "Drag files out of DeepSeek Harness: workspace tree rows, delivered file cards, chat file paths, and @-mentions become draggable, so a file can be dropped into the composer or another application."
   },
   "failed": "Could not prepare this item for dragging."
