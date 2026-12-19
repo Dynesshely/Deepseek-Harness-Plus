@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" width="1600" height="520" role="img" aria-label="Endurance — run the full duration, verify until it converges">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" width="1600" height="600" role="img" aria-label="Endurance — run the full duration, verify until it converges">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0B1220"/>
@@ -59,7 +59,7 @@
       <rect x="-320" y="0" width="640" height="520" fill="url(#streakFade)"/>
     </mask>
     <clipPath id="frame">
-      <rect x="0" y="0" width="1600" height="520" rx="32"/>
+      <rect x="0" y="0" width="1600" height="600" rx="0"/>
     </clipPath>
     <style>
       .glow-a { animation: driftA 26s ease-in-out infinite alternate; }
@@ -88,8 +88,10 @@
   </defs>
 
   <g clip-path="url(#frame)">
-    <rect width="1600" height="520" fill="url(#bg)"/>
-    <rect width="1600" height="520" fill="url(#grid)" opacity="0.45"/>
+    <rect width="1600" height="600" fill="url(#bg)"/>
+    <rect width="1600" height="600" fill="url(#grid)" opacity="0.45"/>
+
+    <g transform="translate(0 40)">
 
     <g class="glow-a">
       <circle cx="1320" cy="120" r="240" fill="url(#glow)" filter="url(#drift)"/>
@@ -151,7 +153,8 @@
       <rect x="-1.5" y="-140" width="3" height="800" fill="#F0F9FF" opacity="0.28" filter="url(#coreBlur)"/>
     </g>
 
+    </g>
   </g>
 
-  <rect x="1" y="1" width="1598" height="518" rx="31" fill="none" stroke="#1E3A5F" stroke-width="2" opacity="0.9"/>
+  <rect x="0.5" y="0.5" width="1599" height="599" rx="0" fill="none" stroke="#22314a" stroke-opacity="0.9"/>
 </svg>

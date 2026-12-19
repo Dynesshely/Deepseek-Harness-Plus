@@ -37,6 +37,7 @@
 - **One maintenance surface** — one CI workflow, one lockfile, one house style, one place to review changes.
 - **Independent plugins** — every package keeps its own manifest, client artifact, configuration, tests, and plugin row.
 - **No permission blending** — the host-only Endurance tools and the client-only Dragable DOM layer are never packed into a UI plugin.
+- **One banner system** — every plugin banner uses the same 1600×600 canvas with square corners.
 
 ## Install
 
