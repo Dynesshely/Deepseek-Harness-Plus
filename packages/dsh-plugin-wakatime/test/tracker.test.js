@@ -6,11 +6,14 @@
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { join } from 'node:path'
 
 import { createTracker } from '../lib/tracker.js'
 import { createState } from '../lib/state.js'
 
 const MIN_INTERVAL_SECONDS = 120
+const DEMO_CWD = join('Projects', 'demo')
+const WAKATIME_CWD = join('Projects', 'Dynesshely', 'dsh-plugin-wakatime')
 
 /**
  * 构造一组测试替身。
@@ -154,7 +157,7 @@ function harness(overrides = {}) {
   }
 }
 
-function session(id = 's1', cwd = 'D:\\Projects\\demo', header = {}) {
+function session(id = 's1', cwd = DEMO_CWD, header = {}) {
   return { id, header: { cwd, ...header } }
 }
 
@@ -189,10 +192,10 @@ test('用户消息累计 ai_prompt_length，模型消息累计 token', async () 
 test('心跳字段：entity 为会话目录、project 为目录名、category 为 ai coding', async () => {
   const h = harness()
   h.tracker.start()
-  h.emit(session('s9', 'D:\\Projects\\Dynesshely\\dsh-plugin-wakatime'), 'turn/start', { turn: 1 })
+  h.emit(session('s9', WAKATIME_CWD), 'turn/start', { turn: 1 })
   await settle()
   const hb = h.heartbeats[0]
-  assert.equal(hb.entity, 'D:\\Projects\\Dynesshely\\dsh-plugin-wakatime')
+  assert.equal(hb.entity, WAKATIME_CWD)
   assert.equal(hb.project, 'dsh-plugin-wakatime')
   assert.equal(hb.category, 'ai coding')
   assert.equal(hb.type, 'file')
@@ -251,7 +254,7 @@ test('长回合由 tick 保活；空闲超过 idleTimeout 后停止发送', asyn
 test('entityType=app 时 entity 使用应用名', async () => {
   const h = harness({ settings: { entityType: 'app' } })
   h.tracker.start()
-  h.emit(session('s1', 'D:\\Projects\\demo'), 'turn/start', { turn: 1 })
+  h.emit(session('s1', DEMO_CWD), 'turn/start', { turn: 1 })
   await settle()
   assert.equal(h.heartbeats.length, 1)
   assert.equal(h.heartbeats[0].entity, 'DeepSeek Harness')
@@ -352,7 +355,7 @@ test('未配置 apiKey：仍本地记账，但不发网络请求', async () => {
   assert.equal(h.listeners.has('session/event'), true)
   assert.equal(h.tracker.status().apiKeyConfigured, false)
 
-  h.emit(session('s1', 'D:\\Projects\\demo'), 'turn/start', { turn: 1 })
+  h.emit(session('s1', DEMO_CWD), 'turn/start', { turn: 1 })
   await settle()
   assert.equal(h.heartbeats.length, 0, '不应发起网络请求')
   assert.equal(h.ledger.length, 1, '本地账本应记录一次')
