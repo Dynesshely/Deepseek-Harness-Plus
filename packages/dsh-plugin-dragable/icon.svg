@@ -1,23 +1,39 @@
-<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 主体：一张文件，右边一只"拖出去"的箭头 -->
-  <rect x="4.75" y="6.5" width="14" height="23" rx="2.6" fill="url(#dragable-doc)" />
-  <g stroke="#FFFFFF" stroke-opacity="0.62" stroke-width="1.6" stroke-linecap="round">
-    <path d="M8.4 13.1h6.8" />
-    <path d="M8.4 17.9h6.8" />
-    <path d="M8.4 22.7h4.2" />
-  </g>
-  <g stroke="url(#dragable-arrow)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M21.4 18h8.9" />
-    <path d="M26.4 13.4 31 18l-4.6 4.6" />
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Dragable Files">
   <defs>
-    <linearGradient id="dragable-doc" x1="4.75" y1="6.5" x2="18.75" y2="29.5" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#69B9FF" />
-      <stop offset="1" stop-color="#324DE2" />
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080B12"/>
+      <stop offset="0.55" stop-color="#0C1220"/>
+      <stop offset="1" stop-color="#111C33"/>
     </linearGradient>
-    <linearGradient id="dragable-arrow" x1="21.4" y1="18" x2="31" y2="18" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#45E7A4" />
-      <stop offset="1" stop-color="#05909D" />
+    <radialGradient id="bloom" cx="0.5" cy="0.45" r="0.5">
+      <stop offset="0" stop-color="#3F6BFF" stop-opacity="0.42"/>
+      <stop offset="0.6" stop-color="#3050E8" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3050E8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="doc" x1="74" y1="54" x2="162" y2="202" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#69B9FF"/>
+      <stop offset="1" stop-color="#324DE2"/>
     </linearGradient>
+    <linearGradient id="arrow" x1="176" y1="128" x2="220" y2="128" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#45E7A4"/>
+      <stop offset="1" stop-color="#05909D"/>
+    </linearGradient>
+    <clipPath id="clip"><rect width="256" height="256" rx="56"/></clipPath>
   </defs>
+  <g clip-path="url(#clip)">
+    <rect width="256" height="256" fill="url(#bg)"/>
+    <circle cx="128" cy="128" r="108" fill="url(#bloom)"/>
+    <rect x="0.5" y="0.5" width="255" height="255" rx="56" fill="none" stroke="#22314A"/>
+    <rect x="74" y="54" width="88" height="148" rx="14" fill="url(#doc)"/>
+    <g stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="8" stroke-linecap="round">
+      <path d="M94 96h48"/>
+      <path d="M94 120h48"/>
+      <path d="M94 144h30"/>
+    </g>
+    <g stroke="url(#arrow)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M176 128h40"/>
+      <path d="M202 112l16 16-16 16"/>
+    </g>
+    <circle cx="216" cy="90" r="4" fill="#45E7A4" opacity="0.9"/>
+  </g>
 </svg>
