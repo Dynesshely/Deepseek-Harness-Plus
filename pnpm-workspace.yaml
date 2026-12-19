@@ -1,0 +1,7 @@
+packages:
+  - packages/dsh-plugin-wakatime
+  - packages/dsh-plugin-portara
+  - packages/dsh-plugin-notify/session-notifier
+  - packages/dsh-plugin-btw
+  - packages/dsh-plugin-dragable
+  - packages/dsh-plugin-endurance
