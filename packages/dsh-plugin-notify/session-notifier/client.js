@@ -69,6 +69,14 @@ window.__ModuleLoader__.load({
       skipFocused: true,
       childCompletions: false,
       childInteractions: true,
+      /** A completion waits while any descendant subagent is still running. */
+      waitForSubagents: true,
+      /**
+       * A completion waits while the Session still has a running background job.
+       * Off by default: many background jobs are dev servers that never exit, so
+       * waiting for them would suppress the alert forever.
+       */
+      waitForBackgroundJobs: false,
     })
     const BOOLEAN_KEYS = Object.keys(DEFAULT_SETTINGS)
 
@@ -100,6 +108,8 @@ window.__ModuleLoader__.load({
     const HANDLED_ROUTE = '/plugin/session-notifier/handled'
     /** Host route streaming Sessions handled by other pages (long-poll). */
     const HANDLED_EVENTS_ROUTE = '/plugin/session-notifier/handled-events'
+    /** Host route delivering custom notifications requested by an agent tool. */
+    const NOTIFY_EVENTS_ROUTE = '/plugin/session-notifier/notify-events'
     /** One Session handled here is published once per window; duplicates only spend a request. */
     const REPORT_DEDUPE_MS = 1500
     /** Wait after a failed poll before asking the Host again. */
@@ -118,6 +128,7 @@ window.__ModuleLoader__.load({
         'row.description': '任意会话需要你交互，或真正停下来等你时，播放提示音并发送桌面通知；循环轮次与子代理完成默认静默。',
         'section.channels': '提醒方式',
         'section.scope': '提醒范围',
+        'section.completion': '何时算完成',
         'section.titles': '标题模板',
         'section.test': '测试与状态',
         'toggle.enabled': '提醒总开关',
@@ -128,6 +139,10 @@ window.__ModuleLoader__.load({
         'toggle.childCompletions': '子会话 / 子代理完成时也提醒',
         'toggle.childInteractions': '子会话 / 子代理需要交互时也提醒',
         'toggle.childInteractionsHint': '子代理卡在审批或提问时只有你能推动，所以默认提醒；它的完成默认静默。',
+        'toggle.waitForSubagents': '等子智能体结束再提醒',
+        'toggle.waitForSubagentsHint': '会话本轮停下但仍有子智能体在执行时先不提醒；它们全部结束后再提醒。',
+        'toggle.waitForBackgroundJobs': '等后台任务结束再提醒',
+        'toggle.waitForBackgroundJobsHint': '仍有后台任务在运行或停止中时，不算会话已完全结束。',
         'titles.hint': '用 {session} 插入会话名；留空使用当前语言的默认文案。',
         'template.question': '问题',
         'template.planReview': '计划评审',
@@ -177,6 +192,7 @@ window.__ModuleLoader__.load({
         'row.description': 'Plays a sound and shows a desktop notification when a session asks a question, requests approval, or genuinely stops for you. Loop rounds and subagent completions stay quiet by default.',
         'section.channels': 'Channels',
         'section.scope': 'Scope',
+        'section.completion': 'When a session counts as finished',
         'section.titles': 'Title templates',
         'section.test': 'Test and status',
         'toggle.enabled': 'Reminders enabled',
@@ -187,6 +203,10 @@ window.__ModuleLoader__.load({
         'toggle.childCompletions': 'Also remind when a subagent finishes',
         'toggle.childInteractions': 'Also remind when a subagent needs you',
         'toggle.childInteractionsHint': 'A blocked subagent can only be moved by you, so it notifies by default; its completion stays quiet.',
+        'toggle.waitForSubagents': 'Wait until subagents finish',
+        'toggle.waitForSubagentsHint': 'When this Session stops but a subagent is still running, keep waiting and notify once every subagent has finished.',
+        'toggle.waitForBackgroundJobs': 'Wait until background jobs finish',
+        'toggle.waitForBackgroundJobsHint': 'A running or stopping background job means the Session is not fully finished yet.',
         'titles.hint': 'Use {session} for the session name; leave a field empty to use the default copy for the current language.',
         'template.question': 'Question',
         'template.planReview': 'Plan review',
@@ -952,6 +972,69 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** @returns the direct subagent catalog of one Session, from the summary or a projection snapshot. */
+    function subagentCatalogOf (list, sessionId) {
+      const catalog = list?.byId?.[sessionId]?.projectionValues?.subagentCatalog
+        ?? list?.projectionsBySession?.[sessionId]?.values?.subagentCatalog
+      return Array.isArray(catalog) ? catalog : []
+    }
+
+    /**
+     * Whether any descendant subagent of this Session is still running.
+     *
+     * Walks the parent's `subagentCatalog` plus parentId links in the catalog so
+     * grandchildren count too. External catalog entries have no local Session and
+     * cannot report live state; they are skipped, the same way the Session panel
+     * treats them. A child counts as running by its live status, falling back to
+     * the Session-list row when the status table has no entry yet.
+     * @param sessions - Client Session catalog service.
+     * @param status - current Session status snapshot.
+     * @param sessionId - the Session whose completion is being considered.
+     * @returns whether at least one subagent descendant is still running.
+     */
+    function hasRunningSubagent (sessions, status, sessionId) {
+      try {
+        const list = sessions.list.getSnapshot()
+        const byId = list.byId ?? {}
+        const visited = new Set([sessionId])
+        const pending = [sessionId]
+        while (pending.length > 0) {
+          const parentId = pending.pop()
+          const children = new Set()
+          for (const entry of subagentCatalogOf(list, parentId)) {
+            if (entry !== null && typeof entry === 'object' && entry.id !== undefined && entry.mode !== 'external') {
+              children.add(String(entry.id))
+            }
+          }
+          for (const [id, row] of Object.entries(byId)) {
+            if (row?.parentId === parentId) children.add(id)
+          }
+          for (const childId of children) {
+            if (visited.has(childId)) continue
+            visited.add(childId)
+            const running = status.get(childId)?.running ?? byId[childId]?.running
+            if (running === true) return true
+            pending.push(childId)
+          }
+        }
+        return false
+      } catch {
+        return false
+      }
+    }
+
+    /**
+     * @param rows - one Session's background-job roster.
+     * @returns whether any job is still running or stopping.
+     */
+    function hasRunningJob (rows) {
+      if (!Array.isArray(rows)) return false
+      for (const job of rows) {
+        if (job?.status === 'running' || job?.status === 'stopping') return true
+      }
+      return false
+    }
+
     /**
      * Diff two Session-status snapshots into the alerts the user must hear about.
      *
@@ -1007,9 +1090,12 @@ window.__ModuleLoader__.load({
         },
         /**
          * Decide what each held candidate has become.
+         * @param blockers - optional activity checks; returning true keeps the
+         *   candidate waiting (it is re-evaluated on the next status, catalog or
+         *   job-roster change).
          * @returns alerts ready to be delivered now, and the next deadline.
          */
-        evaluate (status, sessions, now) {
+        evaluate (status, sessions, now, blockers = {}) {
           const ready = []
           let deadline
           for (const [sessionId, candidate] of [...waiting]) {
@@ -1029,11 +1115,18 @@ window.__ModuleLoader__.load({
               deadline = deadline === undefined ? due : Math.min(deadline, due)
               continue
             }
+            // A turn boundary is not "finished" while work started by the turn is
+            // still in flight: a running subagent or a live background job holds
+            // the candidate until a later event re-evaluates it.
+            if (blockers.subagent?.(sessionId) === true) continue
+            if (blockers.job?.(sessionId) === true) continue
             waiting.delete(sessionId)
             ready.push({ kind: 'completion', sessionId })
           }
           return { ready, deadline }
         },
+        /** @returns the Session ids currently held back for a later alert. */
+        pending: () => [...waiting.keys()],
         clear: () => waiting.clear(),
       }
     }
@@ -1160,17 +1253,17 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Subscribe this page to handled Sessions reported by other pages.
-     *
-     * Uses a long-poll over `fetch` rather than `EventSource`: the Desktop shell
-     * serves the page from `dsh-app://`, where the browser's EventSource carries
-     * neither the connection cookie nor the Host/Origin headers the trust fence
-     * needs. A fetch on the same origin works in both the browser and the shell.
-     * @param onHandled - called with each Session id handled elsewhere.
+     * Long-poll one Host JSON event stream over `fetch` rather than `EventSource`:
+     * the Desktop shell serves the page from `dsh-app://`, where the browser's
+     * EventSource carries neither the connection cookie nor the Host/Origin
+     * headers the trust fence needs. A fetch on the same origin works in both the
+     * browser and the shell.
+     * @param route - the events route to poll.
+     * @param onRecord - called with each JSON record; its `id` advances the cursor.
      * @param options - retry timing seam for tests.
      * @returns the disposer stopping the loop.
      */
-    function subscribeHandled (onHandled, options = {}) {
+    function subscribeJsonStream (route, onRecord, options = {}) {
       if (typeof fetch !== 'function') return () => {}
       const retryMs = options.retryMs ?? HANDLED_POLL_RETRY_MS
       const controller = typeof AbortController === 'function' ? new AbortController() : undefined
@@ -1181,7 +1274,7 @@ window.__ModuleLoader__.load({
         if (stopped) return
         const headers = { accept: 'application/json' }
         if (lastId !== undefined) headers['last-event-id'] = lastId
-        fetch(HANDLED_EVENTS_ROUTE, {
+        fetch(route, {
           method: 'GET',
           cache: 'no-store',
           headers,
@@ -1204,14 +1297,11 @@ window.__ModuleLoader__.load({
           }
           return response.json().then((body) => {
             if (stopped) return
-            const sessionId = typeof body?.sessionId === 'string' ? body.sessionId : undefined
             const id = typeof body?.id === 'string' ? body.id : lastId
-            if (sessionId !== undefined) {
-              try {
-                onHandled(sessionId)
-              } catch {
-                /* one bad dismissal must not stop the loop */
-              }
+            try {
+              onRecord(body)
+            } catch {
+              /* one bad record must not stop the loop */
             }
             poll(id)
           }, () => {
@@ -1238,6 +1328,34 @@ window.__ModuleLoader__.load({
           /* already closed */
         }
       }
+    }
+
+    /**
+     * @param onHandled - called with each Session id handled elsewhere.
+     * @param options - retry timing seam for tests.
+     * @returns the disposer stopping the loop.
+     */
+    function subscribeHandled (onHandled, options = {}) {
+      return subscribeJsonStream(HANDLED_EVENTS_ROUTE, (body) => {
+        const sessionId = typeof body?.sessionId === 'string' ? body.sessionId : undefined
+        if (sessionId !== undefined) onHandled(sessionId)
+      }, options)
+    }
+
+    /**
+     * Subscribe this page to custom notifications an agent requested through the
+     * Host's notification tool. Uses the same fetch long-poll transport as
+     * handled events (EventSource cannot carry the Desktop shell's trust headers).
+     * @param onNotify - called with each `{ id, at, title, body, sessionId? }`.
+     * @param options - retry timing seam for tests.
+     * @returns the disposer stopping the loop.
+     */
+    function subscribeNotifications (onNotify, options = {}) {
+      return subscribeJsonStream(NOTIFY_EVENTS_ROUTE, (body) => {
+        if (body === null || typeof body !== 'object') return
+        if (typeof body.id !== 'string' || typeof body.title !== 'string' || typeof body.body !== 'string') return
+        onNotify(body)
+      }, options)
     }
 
     // ---------------------------------------------------------------- Settings page
@@ -1413,6 +1531,20 @@ window.__ModuleLoader__.load({
             onChange: (value) => update({ childInteractions: value }),
           }),
         ]),
+        section(t('section.completion'), [
+          toggleRow({
+            label: t('toggle.waitForSubagents'),
+            hint: t('toggle.waitForSubagentsHint'),
+            checked: settings.waitForSubagents,
+            onChange: (value) => update({ waitForSubagents: value }),
+          }),
+          toggleRow({
+            label: t('toggle.waitForBackgroundJobs'),
+            hint: t('toggle.waitForBackgroundJobsHint'),
+            checked: settings.waitForBackgroundJobs,
+            onChange: (value) => update({ waitForBackgroundJobs: value }),
+          }),
+        ]),
         section(t('section.titles'), [
           h('p', { key: 'hint', style: HINT_STYLE }, t('titles.hint')),
           ...TITLE_KEYS.map((key) => templateField({
@@ -1539,10 +1671,38 @@ window.__ModuleLoader__.load({
         crossDevice.lastReceived = sessionId
         dismissNotification(`session-${sessionId}`)
       }
+      /**
+       * Show one custom notification an agent requested through the Host tool.
+       * Uses the same sound/desktop switches and desktop toast pipeline as the
+       * automatic alerts, but not their focus/quiet rules: an explicit request
+       * should be visible even when the Session is on screen.
+       * @param record - `{ id, at, title, body, sessionId? }` from the Host stream.
+       */
+      function showCustomNotification (record) {
+        if (settings.get().enabled !== true) return
+        const title = typeof record.title === 'string' ? record.title : ''
+        const body = typeof record.body === 'string' ? record.body : ''
+        if (title === '' && body === '') return
+        if (settings.get().sound) chime.play('interaction')
+        stats.fired += 1
+        stats.last = { kind: 'custom', sessionId: record.sessionId ?? null, title, body, at: Date.now() }
+        if (settings.get().desktop !== true) {
+          diagnostics.record('desktop-off')
+          return
+        }
+        const result = showNotification(`ai-${String(record.id)}`, title, body, () => {
+          diagnostics.record('failed')
+        }, () => {
+          if (typeof revealSession === 'function') revealSession(record.sessionId)
+          reportHandled(record.sessionId)
+        })
+        diagnostics.record(result === 'sent' ? 'sent' : result)
+      }
       // Subscribed before the first status snapshot: a page opened after another
       // device answered still gets the replay window, so its just-created toast
       // (from the initial snapshot) can be retired too.
       ctx.effect(() => subscribeHandled(dismissFromOtherDevice), 'session-notifier: cross-device dismissals')
+      ctx.effect(() => subscribeNotifications(showCustomNotification), 'session-notifier: AI notifications')
 
       ctx.effect(() => ctx.locale?.register?.(NS, DICT), 'session-notifier: dictionaries')
       const t = ctx.locale.bind(NS)
@@ -1780,6 +1940,12 @@ window.__ModuleLoader__.load({
           const scopeDeps = () => deps(scope)
           let previous = status.getSnapshot()
           let timer
+          /** Optional client jobs service (DSH >= 0.3); undefined on clients without it. */
+          let jobsService
+          /** Subscription to the jobs snapshot, established on first demand. */
+          let offJobs
+          /** Session ids whose background-job roster this page is keeping current. */
+          const jobWatches = new Map()
 
           const disarm = () => {
             if (timer === undefined) return
@@ -1787,10 +1953,77 @@ window.__ModuleLoader__.load({
             timer = undefined
           }
 
+          /**
+           * Resolve the optional jobs service without requiring an injection edge:
+           * older clients do not have it. Its snapshot re-evaluates the gate when a
+           * background job settles.
+           */
+          const ensureJobsService = () => {
+            let jobs
+            try {
+              jobs = typeof ctx.get === 'function' ? ctx.get('jobs') : undefined
+            } catch {
+              jobs = undefined
+            }
+            if (jobs === undefined || jobs === null) return undefined
+            if (jobs !== jobsService) {
+              try {
+                offJobs?.()
+              } catch { /* the old subscription is already gone */ }
+              jobsService = jobs
+              try {
+                offJobs = jobs.state?.subscribe?.(() => { flush() })
+              } catch {
+                offJobs = undefined
+              }
+            }
+            return jobs
+          }
+
+          /**
+           * Keep the job roster current only while a completion candidate is being
+           * held back (and only when the wait-for-jobs option is on).
+           * @param ids - Session ids currently awaiting a completion alert.
+           */
+          const syncJobWatches = (ids) => {
+            const wanted = new Set(settings.get().waitForBackgroundJobs === true ? ids : [])
+            for (const [id, stop] of [...jobWatches]) {
+              if (wanted.has(id)) continue
+              jobWatches.delete(id)
+              try {
+                stop()
+              } catch { /* released already */ }
+            }
+            if (wanted.size === 0) return
+            const jobs = ensureJobsService()
+            if (jobs === undefined) return
+            for (const id of wanted) {
+              if (jobWatches.has(id)) continue
+              try {
+                const stop = jobs.watchRows(id)
+                jobWatches.set(id, typeof stop === 'function' ? stop : () => {})
+              } catch { /* the roster is an enhancement; never break alerts */ }
+            }
+          }
+
           const flush = () => {
             disarm()
             const now = Date.now()
-            const { ready, deadline } = gate.evaluate(status.getSnapshot(), scope.sessions, now)
+            const snapshot = status.getSnapshot()
+            syncJobWatches(gate.pending())
+            const { ready, deadline } = gate.evaluate(snapshot, scope.sessions, now, {
+              subagent: (sessionId) => settings.get().waitForSubagents === true
+                && hasRunningSubagent(scope.sessions, snapshot, sessionId),
+              job: (sessionId) => {
+                if (settings.get().waitForBackgroundJobs !== true || jobsService === undefined) return false
+                try {
+                  return hasRunningJob(jobsService.state?.getSnapshot?.()?.rows?.[sessionId])
+                } catch {
+                  return false
+                }
+              },
+            })
+            syncJobWatches(gate.pending())
             if (deadline !== undefined) {
               timer = setTimeout(() => {
                 timer = undefined
@@ -1833,12 +2066,25 @@ window.__ModuleLoader__.load({
           // A goal appearing, finishing, pausing or advancing changes what
           // "quiet" means without touching the running flag.
           const offCatalog = scope.sessions.list.subscribe?.(flush)
+          // Turning the completion-waiting options off while a candidate is held
+          // should release it now rather than on the next Session event.
+          const offSettings = settings.source?.subscribe?.(flush)
 
           return () => {
             disarm()
             gate.clear()
             offStatus()
             if (typeof offCatalog === 'function') offCatalog()
+            if (typeof offSettings === 'function') offSettings()
+            for (const stop of jobWatches.values()) {
+              try {
+                stop()
+              } catch { /* released already */ }
+            }
+            jobWatches.clear()
+            try {
+              offJobs?.()
+            } catch { /* already gone */ }
             statusArmed = false
           }
         }, 'session-notifier: Session status')

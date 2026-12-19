@@ -26,34 +26,50 @@ async function check (name, fn) {
   }
 }
 
-/** @returns a fake profile scope capturing route registrations and disposers. */
-function createHost ({ webServer = true, requestRejection = undefined } = {}) {
+/** @returns a fake profile scope capturing route/tool registrations and disposers. */
+function createHost ({ webServer = true, tools = true, requestRejection = undefined } = {}) {
   const routes = []
   const disposers = []
   const injected = []
+  const toolDefinitions = []
+  const effect = (fn) => {
+    const dispose = fn()
+    if (typeof dispose === 'function') disposers.push(dispose)
+    return dispose
+  }
   const ctx = {
     inject: (services, callback) => {
       injected.push(services)
-      if (!webServer) return
-      callback({
-        connection: { requestRejection: () => requestRejection },
-        webServer: {
+      const wantsWeb = services.includes('webServer')
+      const wantsTools = services.includes('tools')
+      if (wantsWeb && !webServer) return
+      if (wantsTools && !tools) return
+      const scope = { effect }
+      if (wantsWeb) {
+        scope.connection = { requestRejection: () => requestRejection }
+        scope.webServer = {
           register: (route) => {
             routes.push(route)
             const dispose = () => { routes.splice(routes.indexOf(route), 1) }
             disposers.push(dispose)
             return dispose
           },
-        },
-        effect: (fn) => {
-          const dispose = fn()
-          if (typeof dispose === 'function') disposers.push(dispose)
-          return dispose
-        },
-      })
+        }
+      }
+      if (wantsTools) {
+        scope.tools = {
+          register: (definition) => {
+            toolDefinitions.push(definition)
+            const dispose = () => { toolDefinitions.splice(toolDefinitions.indexOf(definition), 1) }
+            disposers.push(dispose)
+            return dispose
+          },
+        }
+      }
+      callback(scope)
     },
   }
-  return { ctx, routes, disposers, injected }
+  return { ctx, routes, disposers, injected, toolDefinitions }
 }
 
 /** @returns a minimal node:http response double recording what was written. */
@@ -98,29 +114,32 @@ await check('the diagnostic trail lives in the DSH home', () => {
 })
 
 await check('handled routes are registered on every platform; the raise route only on Windows', () => {
-  const { ctx, routes, injected } = createHost()
+  const { ctx, routes, injected, toolDefinitions } = createHost()
   plugin.apply(ctx)
-  assert.deepEqual(injected, [['webServer', 'connection']], 'the routes wait for the carrier and their trust fence')
+  assert.deepEqual(injected, [['tools'], ['webServer', 'connection']], 'routes wait for the carrier and trust fence; the tool waits for the tool registry')
   const paths = routes.map((route) => route.path)
   assert.ok(paths.includes(plugin.HANDLED_ROUTE), 'the publish route is every-platform')
   assert.ok(paths.includes(plugin.HANDLED_EVENTS_ROUTE), 'the stream route is every-platform')
+  assert.ok(paths.includes(plugin.NOTIFY_EVENTS_ROUTE), 'the custom-notification stream is every-platform')
+  assert.ok(toolDefinitions.some((definition) => definition.name === plugin.NOTIFY_TOOL_NAME), 'the notify tool is registered')
   if (process.platform === 'win32') {
     assert.ok(paths.includes(plugin.RAISE_ROUTE), 'the raise route is Windows-only')
-    assert.equal(routes.length, 3)
+    assert.equal(routes.length, 4)
   } else {
     assert.ok(!paths.includes(plugin.RAISE_ROUTE), 'a non-Windows Host registers no raise route')
-    assert.equal(routes.length, 2)
+    assert.equal(routes.length, 3)
   }
   assert.ok(routes.every((route) => route.kind === 'exact'))
 })
 
 await check('the registrations are disposed with the plugin', () => {
-  const { ctx, routes, disposers } = createHost()
+  const { ctx, routes, disposers, toolDefinitions } = createHost()
   plugin.apply(ctx)
-  const expected = process.platform === 'win32' ? 3 : 2
+  const expected = process.platform === 'win32' ? 4 : 3
   assert.equal(routes.length, expected)
   for (const dispose of disposers.reverse()) dispose()
   assert.equal(routes.length, 0, 'disposal removes every route')
+  assert.equal(toolDefinitions.length, 0, 'disposal removes the notify tool too')
 })
 
 await check('an untrusted caller is refused by the connection fence first', () => {
@@ -429,6 +448,91 @@ await check('the handled frame is one id/event/data block', () => {
   const hub = plugin.createHandledHub()
   const record = hub.publish('s1', 1000)
   assert.equal(plugin.handledFrame(record), `id: ${record.id}\nevent: handled\ndata: {"sessionId":"s1"}\n\n`)
+})
+
+// ---------------------------------------------------------------- AI-sent custom notifications
+
+await check('the notify hub fans a custom record out to every waiting page and replays newer records', () => {
+  const hub = plugin.createNotifyHub()
+  const seen = []
+  const off = hub.subscribe((record) => seen.push(record.title))
+  assert.equal(hub.subscriberCount(), 1)
+  const record = hub.publish({ title: 'Build done', body: 'green', sessionId: 's1' }, 1000)
+  assert.deepEqual(seen, ['Build done'])
+  assert.equal(record.id, '1')
+  assert.equal(record.at, 1000)
+  assert.deepEqual(hub.since('0').map((entry) => entry.id), ['1'])
+  off()
+  assert.equal(hub.subscriberCount(), 0)
+})
+
+await check('the notify events handler long-polls for a record and replays after Last-Event-ID', async () => {
+  const hub = plugin.createNotifyHub()
+  const handler = plugin.createNotifyEventsHandler(hub, {}, { pollWaitMs: 5 })
+  const waiting = createStreamResponse()
+  const done = new Promise((resolve) => { waiting.record.onEnd = resolve })
+  handler(createRequest({ method: 'GET', headers: { accept: 'application/json' } }), waiting)
+  const record = hub.publish({ title: 'Hello', body: 'World', sessionId: 's1' }, 1000)
+  await done
+  assert.equal(waiting.record.status, 200)
+  assert.deepEqual(JSON.parse(waiting.record.chunks.join('')), record)
+
+  const replay = createStreamResponse()
+  handler(createRequest({ method: 'GET', headers: { accept: 'application/json', 'last-event-id': '0' } }), replay)
+  assert.equal(replay.record.status, 200)
+  assert.equal(JSON.parse(replay.record.chunks.join('')).title, 'Hello')
+
+  const idle = createStreamResponse()
+  const idleDone = new Promise((resolve) => { idle.record.onEnd = resolve })
+  handler(createRequest({ method: 'GET', headers: { accept: 'application/json', 'last-event-id': '1' } }), idle)
+  await idleDone
+  assert.equal(idle.record.status, 204, 'nothing new: the page starts another wait')
+})
+
+await check('the notify events handler refuses untrusted callers and non-GET methods', () => {
+  const untrusted = plugin.createNotifyEventsHandler(plugin.createNotifyHub(), { requestRejection: () => 401 })
+  const denied = createResponse()
+  untrusted(createRequest({ method: 'GET' }), denied)
+  assert.equal(denied.record.status, 401)
+
+  const handler = plugin.createNotifyEventsHandler(plugin.createNotifyHub(), {})
+  const wrongMethod = createResponse()
+  handler(createRequest({ method: 'POST' }), wrongMethod)
+  assert.equal(wrongMethod.record.status, 405)
+  assert.equal(wrongMethod.record.headers.allow, 'GET')
+})
+
+await check('the notify tool publishes with the calling Session and reports waiting pages', async () => {
+  const hub = plugin.createNotifyHub()
+  const tool = plugin.createNotifyTool(hub)
+  assert.equal(tool.name, plugin.NOTIFY_TOOL_NAME)
+  assert.deepEqual(tool.parameters.required, ['title', 'body'])
+  assert.equal(tool.parameters.additionalProperties, false)
+  const seen = []
+  const off = hub.subscribe((record) => seen.push(record))
+  const value = await tool.execute({ title: '  Hello  ', body: '  World ' }, { agent: { id: 's1' } })
+  assert.equal(value.pages, 1)
+  assert.equal(seen.length, 1)
+  assert.equal(seen[0].title, 'Hello')
+  assert.equal(seen[0].body, 'World')
+  assert.equal(seen[0].sessionId, 's1')
+  assert.equal(value.id, seen[0].id)
+  off()
+  const rendered = tool.output.render({}, value)
+  assert.equal(rendered[0].type, 'text')
+  assert.match(rendered[0].text, /"pages":1/u)
+})
+
+await check('the notify tool trims, truncates the values, and rejects blank content', async () => {
+  const hub = plugin.createNotifyHub()
+  const tool = plugin.createNotifyTool(hub)
+  await tool.execute({ title: 'x'.repeat(200), body: 'y'.repeat(900) }, {})
+  const record = hub.since('0')[0]
+  assert.equal(record.title.length, plugin.NOTIFY_TITLE_LIMIT)
+  assert.equal(record.body.length, plugin.NOTIFY_BODY_LIMIT)
+  assert.equal('sessionId' in record, false, 'a call without an Agent has no Session id')
+  await assert.rejects(() => tool.execute({ title: '  ', body: 'x' }, {}), /title/u)
+  await assert.rejects(() => tool.execute({ title: 'x', body: '' }, {}), /body/u)
 })
 
 await check('the raise never spawns the interpreter detached', () => {

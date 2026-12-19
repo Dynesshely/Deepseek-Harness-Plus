@@ -5,8 +5,8 @@
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-4D6BFE?style=flat-square" alt="License: MIT"></a>
   <a href="https://github.com/Dynesshely/dsh-plugin-notify"><img src="https://img.shields.io/badge/DSH-plugin-4D6BFE?style=flat-square" alt="DSH plugin"></a>
-<img src="https://img.shields.io/badge/version-1.1.1-22d3ee?style=flat-square" alt="Version 1.1.1">
-<img src="https://img.shields.io/badge/tests-115%20passing-10b981?style=flat-square" alt="115 tests passing">
+<img src="https://img.shields.io/badge/version-1.3.0-22d3ee?style=flat-square" alt="Version 1.3.0">
+<img src="https://img.shields.io/badge/tests-130%20passing-10b981?style=flat-square" alt="130 tests passing">
   <img src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node >= 20">
   <a href="https://github.com/Dynesshely/dsh-plugin-notify/pulls"><img src="https://img.shields.io/badge/PRs-welcome-8b5cf6?style=flat-square" alt="PRs welcome"></a>
 </p>
@@ -23,6 +23,8 @@ So the plugin runs a decision table:
 | --- | --- |
 | A question, an approval request, a plan review | **Notify immediately** (it is asking; there is nothing to wait for) |
 | A turn ended and the session really stopped | Wait out a **1.2 s** quiet window; **15 s** if the session carries an active goal |
+| The turn ended, but a subagent is still running | **Hold the completion** until every subagent has finished (**on by default, configurable**) |
+| The turn ended while a background job is running | With `waitForBackgroundJobs` enabled, hold until no job is running or stopping (**off by default** — dev servers may never exit) |
 | A loop / goal round continued on its own | **Silent**: a resumption inside the window discards the candidate |
 | A subagent (including an Agent Teams teammate) finished | **Silent by default** (the parent reports the outcome; can be enabled) |
 | A subagent stopped to ask or request approval | **Notify** (only you can move it; labelled `Subagent <name>`) |
@@ -34,6 +36,8 @@ So the plugin runs a decision table:
 The two quiet windows are measured, not guessed. Grouping the local DSH session logs by *what woke the next turn* shows goal rounds resuming at **p99 ≈ 375 ms** (the 1.2 s window absorbs 100% of them), while human hand-over sits at a **median around 6 minutes** — two to three orders of magnitude apart, so this can be decided rather than predicted. The script that recomputes it is [`tools/probe-round-cadence.mjs`](./session-notifier/tools/probe-round-cadence.mjs), and you can run it on your own machine.
 
 Two delivery channels are independent of each other: a **Web Audio chime synthesised at runtime** (different two-note patterns for interactions and completions, 900 ms cooldown) and a **desktop notification**. On Windows there is a gotcha worth knowing: a toast `tag` longer than 16 characters makes the system reject the toast silently, so tags are shortened and made unique.
+
+An agent can also send a notification on its own: the Host registers the **`session_notifier_notify`** tool (`title`, `body`). Calling it publishes a custom notification through the Host hub, every connected DSH page shows it (following the notifier's enabled / sound / desktop switches), and clicking it opens the Session that called the tool.
 
 Desktop notifications live in the page that created them, so handling a session on one device used to leave every other device's toast claiming it still waits for you. The Host half now closes that gap: a page that observes a hand-over (the session resumed, its pending interaction disappeared, its unread completion was read, or its notification was clicked) publishes it on `POST /plugin/session-notifier/handled`, and every other page retires that session's toast from `GET /plugin/session-notifier/handled-events` (a bounded long-poll with `Last-Event-ID` replay). The hub is process-wide, keeps 60 s of history, deduplicates repeated reports, sits behind the same connection trust fence as the window-raise route, and never echoes a dismissal back. It does not span separate DSH instances.
 
@@ -60,6 +64,7 @@ Once installed, find the settings page under **Settings → Session reminders** 
 
 - **Channels**: master switch, sound, desktop notification
 - **Scope**: stay quiet for the session on screen / also remind when a subagent finishes / also remind when a subagent needs you
+- **When a session counts as finished**: wait for subagents to finish (**on by default**) / wait for background jobs to finish (**off by default**: dev servers would otherwise suppress completion alerts forever)
 - **Title templates**: question, plan review, approval and completion; `{session}` is replaced with the session name, and an empty template falls back to the built-in copy
 - **Test and status**: test now, test after 10 seconds, permission state, last alert and diagnostics
 
@@ -69,8 +74,8 @@ The plugin has **zero runtime dependencies**, no build step, and needs no `npm i
 
 ```bash
 # Only Node >= 20 is required; there are no third-party dependencies
-node session-notifier/tools/test-session-notifier.mjs   # behavioural tests, 84 checks
-node session-notifier/tools/test-session-notifier-host.mjs   # Host half, 31 checks
+node session-notifier/tools/test-session-notifier.mjs   # behavioural tests, 94 checks
+node session-notifier/tools/test-session-notifier-host.mjs   # Host half, 36 checks
 cd session-notifier && npm run check                    # syntax check across five files
 ```
 
@@ -102,8 +107,8 @@ dsh-plugin-notify/
 │   ├── client.js               # browser half: decisions, chime, toasts, settings page, console API
 │   ├── locale/{zh,en}.json     # title and description shown by the plugin manager
 │   ├── tools/
-│   │   ├── test-session-notifier.mjs    # behavioural tests on a controlled clock (84 checks)
-│   │   ├── test-session-notifier-host.mjs # Host half: route/SSE contracts and the generated Win32 script (31 checks)
+│   │   ├── test-session-notifier.mjs    # behavioural tests on a controlled clock (94 checks)
+│   │   ├── test-session-notifier-host.mjs # Host half: route/SSE contracts, the notify tool and the generated Win32 script (36 checks)
 │   │   ├── probe-round-cadence.mjs      # recomputes the 1.2 s / 15 s thresholds
 │   │   └── lib/session-log.mjs          # frame-splits session logs (one zstd frame per line)
 │   └── README.md               # triggers, settings, migration, verification

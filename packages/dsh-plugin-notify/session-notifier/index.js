@@ -59,6 +59,10 @@ export const RAISE_ROUTE = '/plugin/session-notifier/raise-window'
 export const HANDLED_ROUTE = '/plugin/session-notifier/handled'
 /** Stream of handled Sessions, replayed for a reconnecting page. */
 export const HANDLED_EVENTS_ROUTE = '/plugin/session-notifier/handled-events'
+/** Long-poll stream of custom notifications requested by the agent tool. */
+export const NOTIFY_EVENTS_ROUTE = '/plugin/session-notifier/notify-events'
+/** Model-facing tool name that publishes one custom notification. */
+export const NOTIFY_TOOL_NAME = 'session_notifier_notify'
 
 /** @returns the diagnostic trail path; a path with no other observable surface. */
 export function raiseLogPath () {
@@ -262,6 +266,17 @@ export const HANDLED_HEARTBEAT_MS = 25_000
 export const HANDLED_BODY_LIMIT = 8 * 1024
 /** How long a non-streaming `GET handled-events` waits for one record before 204. */
 export const HANDLED_POLL_WAIT_MS = 10_000
+
+/** Longest heading accepted from the model; longer text is truncated. */
+export const NOTIFY_TITLE_LIMIT = 80
+/** Longest body accepted from the model; longer text is truncated. */
+export const NOTIFY_BODY_LIMIT = 500
+/** How long a custom notification stays replayable for a page that reconnects. */
+export const NOTIFY_TTL_MS = 30_000
+/** Cap on retained custom-notification records. */
+export const NOTIFY_HISTORY_LIMIT = 100
+/** How long a non-streaming `GET notify-events` waits for a record before 204. */
+export const NOTIFY_POLL_WAIT_MS = 10_000
 
 /**
  * One process-wide "Session was handled" fan-out.
@@ -506,6 +521,190 @@ export function createHandledEventsHandler (hub, connection, options = {}) {
   }
 }
 
+// ---------------------------------------------------------------- AI-sent notifications
+
+/**
+ * One process-wide fan-out of custom notifications requested by the agent tool.
+ * A record is retained for a short replay window so a page that reconnects can
+ * still receive it; the history is bounded (TTL + count).
+ * @returns the hub: publish, subscribe, replay-after-id, and bounded metadata.
+ */
+export function createNotifyHub () {
+  let nextId = 1
+  /** Oldest first. */
+  const history = []
+  const subscribers = new Set()
+
+  const prune = (now) => {
+    while (history.length > 0
+      && (history.length > NOTIFY_HISTORY_LIMIT || now - history[0].at > NOTIFY_TTL_MS)) {
+      history.shift()
+    }
+  }
+
+  return {
+    /**
+     * Publish one custom notification to every waiting page.
+     * @param input - `{ title, body, sessionId? }` as validated by the tool.
+     * @param now - clock seam for tests.
+     * @returns the stored record (id and timestamp included).
+     */
+    publish (input, now = Date.now()) {
+      prune(now)
+      const record = { id: String(nextId), at: now, ...input }
+      nextId += 1
+      history.push(record)
+      for (const subscriber of [...subscribers]) {
+        try {
+          subscriber(record)
+        } catch {
+          /* one broken page must not stop the others */
+        }
+      }
+      return record
+    },
+    /**
+     * Subscribe to records published from now on.
+     * @param listener - called with each published record.
+     * @returns the disposer removing the subscription.
+     */
+    subscribe (listener) {
+      subscribers.add(listener)
+      return () => {
+        subscribers.delete(listener)
+      }
+    },
+    /**
+     * @param lastEventId - the last id the page saw.
+     * @returns records newer than that id, oldest first.
+     */
+    since (lastEventId) {
+      const after = Number(lastEventId)
+      if (!Number.isFinite(after)) return []
+      return history.filter((record) => Number(record.id) > after)
+    },
+    /** @returns how many pages are waiting for a record right now. */
+    subscriberCount: () => subscribers.size,
+    /** @returns how many records are currently replayable. */
+    size: () => history.length,
+  }
+}
+
+/**
+ * Long-poll handler for custom notifications.
+ *
+ * A plain `GET` asks for the next record; `Last-Event-ID` first replays missed
+ * records. If nothing is ready before the wait expires, the response is a bare
+ * 204 so the page starts another wait.
+ * @param hub - the process-wide notification hub.
+ * @param connection - the composition's trust fence.
+ * @param options - poll timing seam for tests.
+ * @returns a node:http request handler.
+ */
+export function createNotifyEventsHandler (hub, connection, options = {}) {
+  const pollWaitMs = options.pollWaitMs ?? NOTIFY_POLL_WAIT_MS
+  const respondJson = (response, record) => {
+    response.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })
+    response.end(JSON.stringify(record))
+  }
+  return (request, response) => {
+    const rejection = connection?.requestRejection?.(request)
+    if (rejection !== undefined) {
+      response.writeHead(rejection, { 'cache-control': 'no-store' })
+      response.end()
+      return
+    }
+    if (request.method !== 'GET') {
+      response.writeHead(405, { 'content-type': 'text/plain; charset=utf-8', allow: 'GET' })
+      response.end('GET only')
+      return
+    }
+    const lastEventId = request.headers?.['last-event-id']
+    const missed = lastEventId === undefined ? [] : hub.since(lastEventId)
+    if (missed.length > 0) {
+      respondJson(response, missed[0])
+      return
+    }
+    let unsubscribe = () => {}
+    const timer = setTimeout(() => {
+      unsubscribe()
+      response.writeHead(204, { 'cache-control': 'no-store' })
+      response.end()
+    }, pollWaitMs)
+    unsubscribe = hub.subscribe((record) => {
+      clearTimeout(timer)
+      unsubscribe()
+      respondJson(response, record)
+    })
+    request.on?.('close', () => {
+      clearTimeout(timer)
+      unsubscribe()
+    })
+  }
+}
+
+/**
+ * Model-facing tool that lets an agent send a custom notification through this
+ * plugin. Registration is separate so the definition (and its validation) can
+ * be tested without a Host process.
+ * @param hub - the process-wide notification hub.
+ * @returns a tool definition accepted by `ctx.tools.register`.
+ */
+export function createNotifyTool (hub) {
+  const render = (_args, value) => [{ type: 'text', text: JSON.stringify(value) }]
+  return {
+    name: NOTIFY_TOOL_NAME,
+    description: 'Send an immediate custom desktop notification to the user through the Session notifier plugin. '
+      + 'Use it to proactively tell the user something while work is still running, or to give a reminder with your own title and body. '
+      + 'Delivery follows the user\'s notifier settings (master switch, desktop notification, chime) and appears in every connected DSH page for this Host. '
+      + 'It does not interrupt the conversation or wait for an answer.',
+    parameters: {
+      type: 'object',
+      properties: {
+        title: {
+          type: 'string',
+          description: `Notification heading shown to the user, such as "Build finished" or "Needs your input". Longer text is truncated to ${String(NOTIFY_TITLE_LIMIT)} characters.`,
+        },
+        body: {
+          type: 'string',
+          description: `Notification body, such as the result or what to do next. Longer text is truncated to ${String(NOTIFY_BODY_LIMIT)} characters.`,
+        },
+      },
+      required: ['title', 'body'],
+      additionalProperties: false,
+    },
+    host: 'independent',
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          id: { type: 'string' },
+          at: { type: 'integer' },
+          pages: { type: 'integer' },
+        },
+        required: ['id', 'at', 'pages'],
+      },
+      render,
+    },
+    async execute (rawArgs, exec) {
+      const args = typeof rawArgs === 'object' && rawArgs !== null ? rawArgs : {}
+      const title = typeof args.title === 'string' ? args.title.trim() : ''
+      const body = typeof args.body === 'string' ? args.body.trim() : ''
+      if (title === '') throw new Error('session_notifier_notify: "title" must be a non-empty string')
+      if (body === '') throw new Error('session_notifier_notify: "body" must be a non-empty string')
+      const sessionId = typeof exec?.agent?.id === 'string' ? exec.agent.id : undefined
+      const pages = hub.subscriberCount()
+      const record = hub.publish({
+        title: title.slice(0, NOTIFY_TITLE_LIMIT),
+        body: body.slice(0, NOTIFY_BODY_LIMIT),
+        ...(sessionId === undefined ? {} : { sessionId }),
+      })
+      return { id: record.id, at: record.at, pages }
+    },
+  }
+}
+
 /**
  * Build the request handler that performs (or refuses) one window raise.
  *
@@ -555,6 +754,10 @@ export function createRaiseHandler (raise, connection, record = recordRaise) {
  * @param ctx - Host plugin context.
  */
 export function apply (ctx) {
+  const notifyHub = createNotifyHub()
+  ctx.inject(['tools'], (scope) => {
+    scope.effect(() => scope.tools.register(createNotifyTool(notifyHub)), 'session-notifier: AI notification tool')
+  })
   ctx.inject(['webServer', 'connection'], (scope) => {
     const hub = createHandledHub()
     scope.effect(() => scope.webServer.register({
@@ -567,6 +770,11 @@ export function apply (ctx) {
       path: HANDLED_EVENTS_ROUTE,
       handler: createHandledEventsHandler(hub, scope.connection),
     }), 'session-notifier: handled events stream')
+    scope.effect(() => scope.webServer.register({
+      kind: 'exact',
+      path: NOTIFY_EVENTS_ROUTE,
+      handler: createNotifyEventsHandler(notifyHub, scope.connection),
+    }), 'session-notifier: AI notification events')
     if (process.platform !== 'win32') return
     scope.effect(() => scope.webServer.register({
       kind: 'exact',

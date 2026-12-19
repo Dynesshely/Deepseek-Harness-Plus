@@ -20,6 +20,7 @@ const realSetTimeout = setTimeout
 const RAISE_ROUTE = '/plugin/session-notifier/raise-window'
 const HANDLED_ROUTE = '/plugin/session-notifier/handled'
 const HANDLED_EVENTS_ROUTE = '/plugin/session-notifier/handled-events'
+const NOTIFY_EVENTS_ROUTE = '/plugin/session-notifier/notify-events'
 
 /** Settle window plus a margin, mirroring COMPLETION_SETTLE_MS in client.js. */
 const SETTLE_MS = 1300
@@ -159,7 +160,7 @@ const withGoal = (row, phase, rounds) => ({
 let handledPolls = 0
 const handledPollCount = () => handledPolls
 
-async function boot ({ storage = {}, focused = true, current = undefined, permission = 'granted', initialStatus = undefined, notificationApi = true, withWorkspace = true, userAgent = 'test-browser', raiseRejects = false, noHandledRoutes = false, splitSessionStatus = false } = {}) {
+async function boot ({ storage = {}, focused = true, current = undefined, permission = 'granted', initialStatus = undefined, notificationApi = true, withWorkspace = true, withJobs = true, userAgent = 'test-browser', raiseRejects = false, noHandledRoutes = false, splitSessionStatus = false } = {}) {
   notifications.length = 0
   audioContexts = []
   permissionRequests = 0
@@ -222,6 +223,10 @@ async function boot ({ storage = {}, focused = true, current = undefined, permis
   let remoteSeq = 0
   /** In-flight long polls, resolved by `remoteHandled`. */
   const pendingPolls = []
+  /** Custom notifications waiting for the page's next notify long poll. */
+  const notifyQueue = []
+  const pendingNotifyPolls = []
+  let notifySeq = 0
   globalThis.fetch = (url, init) => {
     if (url === RAISE_ROUTE) {
       raised.push({ url, init })
@@ -250,6 +255,21 @@ async function boot ({ storage = {}, focused = true, current = undefined, permis
         init?.signal?.addEventListener?.('abort', () => {
           const index = pendingPolls.indexOf(entry)
           if (index >= 0) pendingPolls.splice(index, 1)
+          reject(new Error('aborted'))
+        })
+      })
+    }
+    if (url === NOTIFY_EVENTS_ROUTE) {
+      const next = notifyQueue.shift()
+      if (next !== undefined) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => next })
+      }
+      return new Promise((resolve, reject) => {
+        const entry = { resolve, reject }
+        pendingNotifyPolls.push(entry)
+        init?.signal?.addEventListener?.('abort', () => {
+          const index = pendingNotifyPolls.indexOf(entry)
+          if (index >= 0) pendingNotifyPolls.splice(index, 1)
           reject(new Error('aborted'))
         })
       })
@@ -295,6 +315,33 @@ async function boot ({ storage = {}, focused = true, current = undefined, permis
     sessionStatus: statusStore,
     adapter: { current: { getSnapshot: () => (current === undefined ? undefined : { key: current }) } },
   }
+
+  // The optional client `jobs` service (DSH >= 0.3). Its per-Session rosters
+  // arrive from `watchRows`; a Session nobody watches has no key.
+  let jobRows = {}
+  const jobListeners = new Set()
+  const jobWatchers = new Map()
+  const jobsService = withJobs
+    ? {
+        state: {
+          getSnapshot: () => ({ rows: jobRows, observed: {} }),
+          subscribe: (listener) => {
+            jobListeners.add(listener)
+            return () => { jobListeners.delete(listener) }
+          },
+        },
+        watchRows: (sessionId) => {
+          jobWatchers.set(sessionId, (jobWatchers.get(sessionId) ?? 0) + 1)
+          return () => {
+            const rest = (jobWatchers.get(sessionId) ?? 0) - 1
+            if (rest <= 0) jobWatchers.delete(sessionId)
+            else jobWatchers.set(sessionId, rest)
+          }
+        },
+        observe: () => () => {},
+        kill: async () => ({ ok: true }),
+      }
+    : undefined
 
   const cleanups = []
   const registrations = []
@@ -361,7 +408,7 @@ async function boot ({ storage = {}, focused = true, current = undefined, permis
     },
     // The Session-opening service belongs to another plugin, so it is looked up at click time
     // rather than injected; a catalog without it must not break the notifier.
-    get: (name) => (name === 'uiWorkspace' ? uiWorkspace : undefined),
+    get: (name) => (name === 'uiWorkspace' ? uiWorkspace : name === 'jobs' ? jobsService : undefined),
   }
 
   plugin.apply(ctx)
@@ -379,6 +426,13 @@ async function boot ({ storage = {}, focused = true, current = undefined, permis
     },
     setPhase: (value) => { phase = value },
     setFocused: (value) => { focusedNow = value },
+    /** Replace the optional jobs rosters and notify subscribers. */
+    setJobRows: (rows) => {
+      jobRows = rows
+      for (const listener of [...jobListeners]) listener()
+    },
+    /** How many watchers currently keep each Session's job roster alive. */
+    jobWatchers,
     /** Sessions the plugin asked the workspace to open. */
     opened,
     /** How many times the plugin tried to raise the window. */
@@ -394,6 +448,15 @@ async function boot ({ storage = {}, focused = true, current = undefined, permis
       const pending = pendingPolls.shift()
       if (pending !== undefined) pending.resolve({ ok: true, status: 200, json: async () => record })
       else remoteQueue.push(record)
+    },
+    /** Deliver one custom notification through the Host's notify-events stream. */
+    aiNotify: (record) => {
+      notifySeq += 1
+      const next = { id: String(notifySeq), at: Date.now(), ...record }
+      const pending = pendingNotifyPolls.shift()
+      if (pending !== undefined) pending.resolve({ ok: true, status: 200, json: async () => next })
+      else notifyQueue.push(next)
+      return next
     },
     fireGesture: () => {
       for (const handler of [...gestureHandlers.pointerdown]) handler()
@@ -683,6 +746,140 @@ await check('child interactions can be switched off', async () => {
   api.setChildInteractions(false)
   statusStore.set(snapshot([ 'sub1', { running: false, pendingInteraction: question('q1', 'which option?'), completionUnread: false } ]))
   assert.equal(notifications.length, 0)
+})
+
+// ---------------------------------------------------------------- fully-finished gating
+
+await check('a running subagent holds the parent completion alert until it finishes', async () => {
+  const { statusStore, clock, setSessionRows } = await boot()
+  setSessionRows({ ...SESSIONS, sub1: { ...SESSIONS.sub1, parentId: 's1' } })
+  statusStore.set(snapshot(running('s1'), running('sub1')))
+  statusStore.set(snapshot(idle('s1'), running('sub1')))
+  clock.advance(SETTLE_MS)
+  assert.equal(notifications.length, 0, 'a parent turn end is not the end while its subagent runs')
+  statusStore.set(snapshot(idle('s1'), idle('sub1')))
+  assert.equal(notifications.length, 1)
+  assert.equal(titles()[0], '会话已完成 · My session')
+})
+
+await check('a subagent named only by the parent subagentCatalog also blocks', async () => {
+  const { statusStore, clock, setSessionRows } = await boot()
+  setSessionRows({
+    ...SESSIONS,
+    s1: {
+      ...SESSIONS.s1,
+      projectionValues: { subagentCatalog: [{ id: 'sub1', mode: 'continuable', label: 'researcher' }] },
+    },
+  })
+  statusStore.set(snapshot(running('s1'), running('sub1')))
+  statusStore.set(snapshot(idle('s1'), running('sub1')))
+  clock.advance(SETTLE_MS)
+  assert.equal(notifications.length, 0)
+  statusStore.set(snapshot(idle('s1'), idle('sub1')))
+  assert.equal(notifications.length, 1)
+})
+
+await check('a nested (grandchild) subagent still running blocks the parent completion', async () => {
+  const { statusStore, clock, setSessionRows } = await boot()
+  setSessionRows({
+    ...SESSIONS,
+    sub1: { id: 'sub1', displayTitle: 'researcher', origin: 'subagent', parentId: 's1' },
+    sub2: { id: 'sub2', displayTitle: 'nested', origin: 'subagent', parentId: 'sub1' },
+  })
+  statusStore.set(snapshot(running('s1'), idle('sub1'), running('sub2')))
+  statusStore.set(snapshot(idle('s1'), idle('sub1'), running('sub2')))
+  clock.advance(SETTLE_MS)
+  assert.equal(notifications.length, 0)
+  statusStore.set(snapshot(idle('s1'), idle('sub1'), idle('sub2')))
+  assert.equal(notifications.length, 1)
+})
+
+await check('a running or stopping background job holds the completion until it settles', async () => {
+  const { api, statusStore, clock, setJobRows, jobWatchers } = await boot()
+  api.setSettings({ waitForBackgroundJobs: true })
+  statusStore.set(snapshot(running('s1')))
+  setJobRows({ s1: [{ id: 'j1', status: 'running' }] })
+  statusStore.set(snapshot(idle('s1')))
+  clock.advance(SETTLE_MS)
+  assert.equal(notifications.length, 0, 'a live background job means the Session is not finished')
+  assert.ok(jobWatchers.has('s1'), 'the notifier watches the job roster while it holds a candidate')
+  setJobRows({ s1: [{ id: 'j1', status: 'stopping' }] })
+  assert.equal(notifications.length, 0)
+  setJobRows({ s1: [{ id: 'j1', status: 'completed' }] })
+  assert.equal(notifications.length, 1)
+  assert.equal(jobWatchers.has('s1'), false, 'the job roster watcher is released after delivery')
+})
+
+await check('waitForSubagents defaults on and can be turned off mid-wait', async () => {
+  const a = await boot()
+  assert.equal(a.api.probe().waitForSubagents, true)
+  a.setSessionRows({ ...SESSIONS, sub1: { ...SESSIONS.sub1, parentId: 's1' } })
+  a.statusStore.set(snapshot(running('s1'), running('sub1')))
+  a.statusStore.set(snapshot(idle('s1'), running('sub1')))
+  a.clock.advance(SETTLE_MS)
+  assert.equal(notifications.length, 0)
+  a.api.setSettings({ waitForSubagents: false })
+  assert.equal(notifications.length, 1, 'turning the subagent wait off mid-wait releases the held alert')
+})
+
+await check('waitForBackgroundJobs defaults off because dev servers never exit; it can be opted into and out', async () => {
+  const b = await boot()
+  assert.equal(b.api.probe().waitForBackgroundJobs, false)
+  b.statusStore.set(snapshot(running('s1')))
+  b.setJobRows({ s1: [{ id: 'j1', status: 'running' }] })
+  b.statusStore.set(snapshot(idle('s1')))
+  b.clock.advance(SETTLE_MS)
+  assert.equal(notifications.length, 1, 'a live background job does not hold the alert by default')
+
+  const c = await boot()
+  c.api.setSettings({ waitForBackgroundJobs: true })
+  c.statusStore.set(snapshot(running('s1')))
+  c.setJobRows({ s1: [{ id: 'j1', status: 'running' }] })
+  c.statusStore.set(snapshot(idle('s1')))
+  c.clock.advance(SETTLE_MS)
+  assert.equal(notifications.length, 0, 'opt-in request waits for the job')
+  c.api.setSettings({ waitForBackgroundJobs: false })
+  assert.equal(notifications.length, 1, 'turning the wait off releases the held alert')
+})
+
+await check('a client without the jobs service (older DSH) still notifies normally', async () => {
+  const { statusStore, clock } = await boot({ withJobs: false })
+  statusStore.set(snapshot(running('s1')))
+  statusStore.set(snapshot(idle('s1')))
+  clock.advance(SETTLE_MS)
+  assert.equal(notifications.length, 1)
+})
+
+// ---------------------------------------------------------------- AI-sent custom notifications
+
+await check('an AI-requested notification shows its custom title and body with a chime', async () => {
+  const { aiNotify } = await boot()
+  aiNotify({ title: 'Build finished', body: 'All 115 tests pass.', sessionId: 's1' })
+  await new Promise((resolve) => realSetTimeout(resolve, 0))
+  assert.equal(notifications.length, 1)
+  assert.equal(notifications[0].title, 'Build finished')
+  assert.equal(notifications[0].options.body, 'All 115 tests pass.')
+  assert.ok(tones() > 0)
+})
+
+await check('clicking an AI notification opens its Session and raises the window', async () => {
+  const { aiNotify, opened, focusCalls } = await boot()
+  aiNotify({ title: 'Look here', body: 'Something happened', sessionId: 's1' })
+  await new Promise((resolve) => realSetTimeout(resolve, 0))
+  notifications[0].onclick()
+  assert.deepEqual(opened, ['s1'])
+  assert.ok(focusCalls() >= 1)
+})
+
+await check('an AI notification is not suppressed by the focused-view rule, but respects the master switch', async () => {
+  const { api, aiNotify } = await boot({ current: 's1', focused: true })
+  aiNotify({ title: 'While you watch', body: 'Explicit request', sessionId: 's1' })
+  await new Promise((resolve) => realSetTimeout(resolve, 0))
+  assert.equal(notifications.length, 1, 'skipFocused applies to automatic alerts, not an explicit request')
+  api.setSettings({ enabled: false })
+  aiNotify({ title: 'Muted', body: 'Disabled plugin', sessionId: 's1' })
+  await new Promise((resolve) => realSetTimeout(resolve, 0))
+  assert.equal(notifications.length, 1, 'the master switch still disables delivery')
 })
 
 // ---------------------------------------------------------------- clicking and retiring toasts
@@ -1085,6 +1282,8 @@ await check('defaults match the merged policy', async () => {
     skipFocused: true,
     childCompletions: false,
     childInteractions: true,
+    waitForSubagents: true,
+    waitForBackgroundJobs: false,
     titles: {},
   })
 })
@@ -1143,6 +1342,8 @@ await check('resetSettings restores every default and clears overrides', async (
     skipFocused: true,
     childCompletions: false,
     childInteractions: true,
+    waitForSubagents: true,
+    waitForBackgroundJobs: false,
     titles: {},
   })
 })
@@ -1217,7 +1418,10 @@ await check('the Settings page renders every switch, template input and action',
     for (const child of node.children ?? []) walk(child)
   }
   walk(tree)
-  assert.equal(switches.length, 6)
+  assert.equal(switches.length, 8)
+  const switchLabels = switches.map((entry) => entry.props['aria-label'])
+  assert.ok(switchLabels.includes('toggle.waitForSubagents'))
+  assert.ok(switchLabels.includes('toggle.waitForBackgroundJobs'))
   assert.equal(inputs.length, 4)
   assert.equal(buttons.length, 6)  // reset, test, test-done, test-delay, test-raise, allow
   assert.deepEqual(inputs.map((input) => input.props.placeholder), [

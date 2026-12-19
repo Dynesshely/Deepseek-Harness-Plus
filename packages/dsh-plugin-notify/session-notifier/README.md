@@ -9,14 +9,15 @@ DSH Web 插件：当**某个会话需要你介入**，或**它真的停下来等
 | 事件 | 何时触发 | 默认标题 |
 | --- | --- | --- |
 | 等待你回答 / 计划评审 / 审批 | 某个会话出现新的待交互请求时立刻提醒 | 需要你回答 / 需要你确认计划 / 需要你批准 · <会话名> |
-| 会话真正停下来 | 一轮结束**不是**「轮到你」：目标驱动、排队续跑、子代理结算都会自动开下一轮。插件把完成候选按住观察，确认会话不再自己往下走才提醒 | 会话已完成 · <会话名> |
+| 会话真正停下来 | 一轮结束**不是**「轮到你」：目标驱动、排队续跑、子代理结算都会自动开下一轮。插件把完成候选按住观察，确认会话不再自己往下走，且没有子智能体或后台任务还在跑，才提醒 | 会话已完成 · <会话名> |
 | 子代理完成 | 默认不提醒（主会话还在运行，会自己汇报） | — |
 | 子代理需要交互 | 默认提醒（它卡在审批/提问时只有你能推动），标题带「子代理」前缀 | 需要你批准 · 子代理 <名字> |
 
 判定依据全部来自 DSH 客户端已有的事实：
 
 - `uiSession.sessionStatus`：`pendingInteraction`、`running`、`completionUnread`；
-- `sessions.list`：会话标题 / `origin` / `parentId` / `projectionValues.goal`；
+- `sessions.list`：会话标题 / `origin` / `parentId` / `projectionValues.goal` / `projectionValues.subagentCatalog`；
+- `ctx.jobs`（可选，DSH 0.3+）：各会话后台任务的名册（`rows[sessionId]`，状态 `running` / `stopping` / `completed` / `killed` / `failed`）；
 - `uiSession.adapter.current`（或 `retainedBy.mainView`）：当前主视图里的会话。
 
 ### 「真正停下来」的判定
@@ -26,6 +27,14 @@ DSH Web 插件：当**某个会话需要你介入**，或**它真的停下来等
   - 目标（goal）还在 `active` 且轮次前进了 → 丢弃；
   - 目标 `active` 但轮次迟迟不前进 → 等 **15 秒** quiet 窗口后再提醒（给落盘检查点留余量，也避免卡住的目标永久静默）；
   - 目标 `complete` / `paused` / `blocked`，或没有目标 → 1.2 秒后确认没有动静就提醒。
+
+**「完全工作完毕」才算完成（可配置，默认先等子智能体）**：观察窗口结束后还要确认没有残留工作，否则继续按住，等下一次状态变化时重新判断：
+
+- **子智能体仍在执行**：沿 `subagentCatalog` 与 `parentId` 链递归检查所有后代子代理，任一仍在运行就不提醒；全部结束后才放行。没有本地会话的 `external` 条目看不到运行状态，按会话面板同样处理为跳过。
+- **有后台任务**（`waitForBackgroundJobs`，**默认关闭**）：打开后 `ctx.jobs.watchRows(sessionId)` 拉取该会话的后台任务名册，任一任务处于 `running` 或 `stopping` 就不算完成；它们结束后（`completed` / `failed` / `killed`）再提醒。名册只在有待提醒的完成候选时按需订阅，提醒后释放。**默认关闭是因为很多后台任务是开发服务器，永远不会停**，开着会让该会话的完成提醒永久不响。
+- 对应两个设置项 `waitForSubagents`（默认 `true`）、`waitForBackgroundJobs`（默认 `false`）；各自独立开关。
+- 旧版 DSH 没有 `ctx.jobs` 服务时后台任务等待自动不生效；子代理检查只用 `sessions.list` 已有数据，不依赖新服务。
+- 交互式提醒（提问 / 计划评审 / 审批）不受这两项影响，仍然立刻提醒。
 
 窗口数值来自真实会话日志的实测（目标续跑 p99 约 1 秒内，人工输入间隔以分钟计），不是拍脑袋。
 
@@ -66,6 +75,22 @@ DSH Web 插件：当**某个会话需要你介入**，或**它真的停下来等
 - 收到其它页面广播的 `handled` 时只关闭对应通知，**不会再次上报**，避免回环。
 - 局限：只覆盖连到**同一个 DSH 进程**的页面；页面必须开着（通知本来就由页面创建）；广播有几十毫秒级的轮询延迟；未登录/跨站调用会被信任围栏拒绝。
 
+## AI 主动发送通知：`session_notifier_notify`
+
+插件在 Host 半边注册了模型工具 **`session_notifier_notify`**，让会话里的 AI 可以随时通过本插件主动发一条**自定义内容**的桌面通知（不依赖「会话完成」判定）：
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `title` | 是 | 通知标题（trim 后为空会报错；超过 80 字符会截断） |
+| `body` | 是 | 通知正文（trim 后为空会报错；超过 500 字符会截断） |
+
+- Host 用一个进程内 `notify` hub 发布 `{ id, at, title, body, sessionId? }`；`sessionId` 自动取自调用工具的 Agent（`exec.agent.id`），点击通知会切到该会话并复用抬窗逻辑。
+- 页面通过 `GET /plugin/session-notifier/notify-events` 的 fetch 长轮询接收（支持 `Last-Event-ID` 回放 30 秒、上限 100 条）；每个已连接页面都会显示。
+- 走和自动提醒相同的提示音/桌面通知通道，并尊重用户的总开关、提示音、桌面通知设置；但**不受** `skipFocused`「正在查看该会话时不提醒」限制（这是 AI 明确请求的通知）。
+- 工具返回 `{ id, at, pages }`，`pages` 是发布时已接入的页面数；没有页面在等待时 `pages: 0`（通知可能不会显示）。
+- Host 注册工具需要 `tools` 服务（`ctx.inject(['tools'], …)`）；旧版 DSH 没有该服务时注入保持 pending，其余功能照常。
+- 旧页面不认识 `notify-events` 路由会收到 404 并停止该轮询（与 handled-events 一样）。
+
 ## 设置
 
 **设置 → 会话提醒**（同一个页面也注册在 **设置 → 插件 → 会话提醒** 页签）：
@@ -75,6 +100,9 @@ DSH Web 插件：当**某个会话需要你介入**，或**它真的停下来等
   - 正在查看该会话时不提醒（窗口聚焦 + 该会话在主视图时，连交互提醒也跳过；默认开）
   - 子会话 / 子代理完成时也提醒（默认关）
   - 子会话 / 子代理需要交互时也提醒（默认开）
+- **何时算完成**：
+  - 等子智能体结束再提醒（`waitForSubagents`，默认开）；
+  - 等后台任务结束再提醒（`waitForBackgroundJobs`，默认关——开发服务器这类永不退出的后台任务会永久压住提醒）；
 - **标题模板**：问题 / 计划评审 / 审批 / 完成四类，`{session}` 会替换成会话名；留空使用当前语言的默认文案；
 - **测试与状态**：
   - 「测试：需要你介入」「测试：会话已完成」立刻走真实投递链路；
@@ -129,12 +157,12 @@ plugin_manager remove_bundle   ->  dsh-session-notifier
 ## 验证
 
 ```bash
-node session-notifier/tools/test-session-notifier.mjs        # 浏览器半边，84 项
-node session-notifier/tools/test-session-notifier-host.mjs   # 宿主半边，31 项
+node session-notifier/tools/test-session-notifier.mjs        # 浏览器半边，94 项
+node session-notifier/tools/test-session-notifier-host.mjs   # 宿主半边，36 项
 npm run check                                               # 语法检查
 ```
 
-测试用受控时钟加载真实 `client.js`，覆盖：完成候选的 settle/goal quiet/轮次推进丢弃、交互立即提醒与按 key 去重、子会话两种标记（`origin`/`parentId`）的完成与交互策略、聚焦/主视图跳过（投递时求值）、重连基线门禁、首次快照静默、提示音冷却与批量上限、Windows 安全 tag/关闭旧通知/圆角图标/`requireInteraction`、点击通知打开对应会话（含 `uiWorkspace` 缺席与无会话的手动测试）、用户接管后撤下旧通知（只撤该会话那条）、**本页处理与远端处理的广播/去重/不回声**、权限与不支持环境的降级、设置持久化与两个旧键的迁移、标题模板、设置页结构、控制台 API、dispose。
+测试用受控时钟加载真实 `client.js`，覆盖：完成候选的 settle/goal quiet/轮次推进丢弃、子智能体与后台任务未清空时的完成等待（含嵌套子代理、配置开关与无 jobs 服务降级）、交互立即提醒与按 key 去重、子会话两种标记（`origin`/`parentId`）的完成与交互策略、聚焦/主视图跳过（投递时求值）、重连基线门禁、首次快照静默、提示音冷却与批量上限、Windows 安全 tag/关闭旧通知/圆角图标/`requireInteraction`、点击通知打开对应会话（含 `uiWorkspace` 缺席与无会话的手动测试）、用户接管后撤下旧通知（只撤该会话那条）、**本页处理与远端处理的广播/去重/不回声**、权限与不支持环境的降级、设置持久化与两个旧键的迁移、标题模板、设置页结构、控制台 API、dispose。
 
 它**不能**证明真实浏览器里出声、Windows toast 的最终观感与桌面应用内的行为——这些需要真实 GUI 验证。
 
