@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-dragable",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -20,6 +20,7 @@
   },
   "files": [
     "index.js",
+    "copy-file.js",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
@@ -27,6 +28,7 @@
     "docs",
     "README.md",
     "README.zh.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "dsh": {
@@ -40,9 +42,15 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-sidebar-files",
-        "@deepseek-ai/dsh-client-ui-file-drag"
+        "@deepseek-ai/dsh-client-ui-file-drag",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-locale"
       ]
     }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check client.js && node --check index.js && node --check copy-file.js"
   },
   "homepage": "https://github.com/Dynesshely/Deepseek-Harness-Plus/tree/main/packages/dsh-plugin-dragable#readme",
   "bugs": {
