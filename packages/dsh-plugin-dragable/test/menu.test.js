@@ -107,6 +107,25 @@ test('run POSTs the captured target and notifies success', async () => {
   h.dispose()
 })
 
+test('run strips a leading root slash before a Windows drive letter', async () => {
+  const h = createHarness()
+  h.setFetch((url, init) => {
+    if ((init?.method ?? 'GET') === 'GET') return Promise.resolve(h.response({ supported: true }))
+    return Promise.resolve(h.response(undefined, 204))
+  })
+  h.mount()
+  const target = { sessionId: 's1', path: '/D:/Projects/Crequency/Portara/desktop/dist/windows/Portara-Setup-0.6.13-x64.exe' }
+  const actions = await h.state.menuContributions[0].resolve(target, signal())
+  await actions[0].run()
+  const post = h.state.fetches.find(f => f.method === 'POST')
+  assert.ok(post)
+  assert.deepEqual(JSON.parse(post.body), {
+    sessionId: 's1',
+    path: 'D:/Projects/Crequency/Portara/desktop/dist/windows/Portara-Setup-0.6.13-x64.exe',
+  })
+  h.dispose()
+})
+
 test('run rejects on a non-2xx response and does not notify success', async () => {
   for (const status of [400, 409, 500, 501]) {
     const h = createHarness()

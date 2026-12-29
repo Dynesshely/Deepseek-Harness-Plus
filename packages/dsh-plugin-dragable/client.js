@@ -180,6 +180,18 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Markdown destinations sometimes put a root slash before a Windows drive
+     * (`/D:/dir/file.exe`). Windows cannot read that as the drive path, so strip
+     * the accidental slash before classification, Session matching and Host calls.
+     * Ordinary POSIX paths, UNC paths and relative paths are left alone.
+     * @param {string} path - a path from a DOM marker or a menu target.
+     * @returns {string} the readable drive path when that spelling was intended.
+     */
+    function withoutDriveRootSlash(path) {
+      return /^\/+[A-Za-z]:[\\/]/.test(path) ? path.replace(/^\/+/, '') : path
+    }
+
+    /**
      * Whether a string is anchored at a filesystem root.
      * @param {string} path - a candidate path.
      * @returns {boolean} true for `/x`, `C:\x`, `C:/x`, and `\\server\share`.
@@ -381,10 +393,11 @@ window.__ModuleLoader__.load({
          * @returns {Promise<void>} settles once the Host accepted the copy.
          */
         async function copyFile(target) {
+          const path = withoutDriveRootSlash(target.path)
           const response = await fetch(COPY_FILE_ROUTE, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ sessionId: target.sessionId, path: target.path }),
+            body: JSON.stringify({ sessionId: target.sessionId, path }),
             signal: menuLifetime.signal,
           })
           if (!response.ok) throw new Error('copy-file/failed')
@@ -441,6 +454,9 @@ window.__ModuleLoader__.load({
             if (row === null) continue
             const payload = rule.payload(row)
             if (payload === null) continue
+            // A leading slash before a drive letter is a Markdown/URL spelling, not
+            // a path Windows can read. Normalize before any comparison or read.
+            payload.path = withoutDriveRootSlash(payload.path)
             // The Host already said this path has no regular-file content. A
             // replaced sidebar prints no file/folder marker, so this is the only
             // way to learn it: stop offering the row until it names another path.
@@ -525,7 +541,7 @@ window.__ModuleLoader__.load({
           for (const session of Object.values(snapshot.byId)) {
             const cwd = session.cwd
             if (typeof cwd !== 'string' || cwd === '') continue
-            named.push({ id: session.id, cwd, root: uniform(cwd) })
+            named.push({ id: session.id, cwd, root: uniform(withoutDriveRootSlash(cwd)) })
           }
           return named
         }
@@ -595,7 +611,8 @@ window.__ModuleLoader__.load({
             // cannot resolve the path: that would read a same-named file from a
             // different workspace, silently and wrong.
             const info = await valueOf(ctx.remote.workspaceFiles.stat(preferred, payload.path, signal))
-            return { sessionId: preferred, path: info.absolutePath ?? payload.path, bytes: info.bytes }
+            const resolved = withoutDriveRootSlash(info.absolutePath ?? payload.path)
+            return { sessionId: preferred, path: resolved, bytes: info.bytes }
           }
           const candidates = [...new Set(known.map(session => session.id))]
           const distinct = new Map()
@@ -603,8 +620,9 @@ window.__ModuleLoader__.load({
             signal.throwIfAborted()
             try {
               const info = await valueOf(ctx.remote.workspaceFiles.stat(sessionId, payload.path, signal))
-              const absolute = uniform(info.absolutePath ?? payload.path)
-              if (!distinct.has(absolute)) distinct.set(absolute, { sessionId, path: info.absolutePath ?? payload.path, bytes: info.bytes })
+              const resolved = withoutDriveRootSlash(info.absolutePath ?? payload.path)
+              const absolute = uniform(resolved)
+              if (!distinct.has(absolute)) distinct.set(absolute, { sessionId, path: resolved, bytes: info.bytes })
             } catch (error) {
               if (signal.aborted) throw error
             }

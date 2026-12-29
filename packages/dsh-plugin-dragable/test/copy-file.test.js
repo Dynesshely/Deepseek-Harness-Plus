@@ -96,6 +96,22 @@ test('POST resolves the Session, stats the path, and copies the stat absolutePat
   assert.equal(calls.copySignals[0], signal, 'the request signal reaches copyFile for cancellation')
 })
 
+test('POST strips a leading root slash before a Windows drive letter', async () => {
+  const { deps, calls } = makeDeps()
+  const real = 'D:/Projects/Crequency/Portara/desktop/dist/windows/Portara-Setup-0.6.13-x64.exe'
+  deps.workspaceFiles = {
+    async scopeOf(sessionId) { calls.scopeOf.push({ sessionId }); return { sessionId, workspaceRoot: 'D:/Projects/Crequency' } },
+    async stat(scope, path, signal) {
+      calls.stat.push({ scope, path, signal })
+      return { absolutePath: real, version: 'v1', bytes: 1 }
+    },
+  }
+  const res = await createCopyFileHandler(deps)(post({ sessionId: 's1', path: '/' + real }))
+  assert.equal(res.status, 204)
+  assert.equal(calls.stat[0].path, real)
+  assert.deepEqual(calls.copy, [real])
+})
+
 test('POST refuses a stat result outside the Session workspace with 403 and never copies it', async () => {
   for (const outside of ['C:/other/a.ts', 'C:/work/../other/a.ts', 'C:/work', 'D:/work/a.ts']) {
     const { deps, calls } = makeDeps()

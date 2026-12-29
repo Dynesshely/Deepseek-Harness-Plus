@@ -95,6 +95,8 @@ Harness 自带文件传输服务（`ctx.fileDrag`，来自 `@deepseek-ai/dsh-cli
 2. **归属。** 从行最近的 `data-sidebar-right-session` 或 `data-conversation-session` 容器取会话；
    绝对路径则由工作目录包含它的那个会话来授权。容器已锚定的相对路径只在该会话里解析；
    只有没有锚点的相对路径才会询问所有会话，并在结果有歧义时拒绝。
+   Windows 盘符前误带的前导斜杠（例如 Markdown 目标里的 `/D:/dir/file.exe`）会先去掉，
+   再用于路径分类、会话匹配、读取或交给 Host。
 3. **读取。** 字节来自公开的 `remote.workspaceFiles`。不在任何工作区内的绝对路径同样可读——
    工作区 API 只对目录列举做边界限制。
 4. **拖拽。** `ctx.fileDrag.actions.prepare()` 准备传输，`dragstart` 启动它；原生分支返回

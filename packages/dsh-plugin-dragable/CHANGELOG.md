@@ -4,6 +4,14 @@ All notable changes to dsh-plugin-dragable are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-30
+
+### Fixed
+
+- Windows drive paths written with a leading root slash (for example
+  `/D:/dir/file.exe`) are normalized before drag matching, file reads, and the
+  Copy file Host request, so drag and copy keep working for Markdown file links.
+
 ## [0.1.1] - 2026-12-25
 
 ### Added
@@ -29,20 +37,3 @@ All notable changes to dsh-plugin-dragable are documented here. The format follo
   Copy file and Alt-drag availability are documented more precisely.
 
 ### Fixed
-
-- A kept preparation is reused only while the row, path, and Session still match;
-  in-flight reads whose target changes are discarded.
-- Path, title, `aria-describedby`, and Session attribute changes invalidate a
-  stale gesture; the observer now watches those attributes.
-- Failures after an early `dragstart` are reported promptly, a failed gesture can
-  be retried, and a row refused as a non-regular file no longer advertises a drag.
-- File names containing ` — ` are no longer truncated, and a broken symlink title
-  is read as a whole title instead of a guessed path.
-
-## [0.1.0] - 2026-12-14
-
-### Added
-
-- Initial release: workspace tree rows, delivered file cards, inline-code file
-  paths, and `@path` mentions become drag sources; dropping on the composer
-  attaches the file instead of pasting a path.

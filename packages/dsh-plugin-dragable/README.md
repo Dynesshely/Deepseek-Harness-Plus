@@ -117,6 +117,9 @@ images. This plugin supplies the rest:
    from the Session whose working directory contains the absolute path. A
    relative path inside a Session container is resolved only in that Session;
    only unanchored relative paths ask every Session and refuse an ambiguity.
+   A Windows drive path written with a leading root slash (for example
+   `/D:/dir/file.exe`, as some Markdown destinations do) has that slash stripped
+   before it is classified, matched, read, or sent to the Host.
 3. **Read.** Bytes come from the public `remote.workspaceFiles` service. An
    absolute path outside every workspace is still readable — the workspace API
    only confines directory *listing*.

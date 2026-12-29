@@ -100,6 +100,17 @@ export function isWithinWorkspace(root, target) {
   return true
 }
 
+/**
+ * Remove a Markdown/URL-style root slash before a Windows drive letter.
+ * `/D:/dir/file.exe` is not readable as a drive path on Windows; strip the slash
+ * before the workspace lookup. Ordinary POSIX and UNC spellings are untouched.
+ * @param {string} path - a path received from the browser.
+ * @returns {string} a readable Windows drive path when one was intended.
+ */
+function withoutDriveRootSlash(path) {
+  return /^\/+[A-Za-z]:[\\/]/.test(path) ? path.replace(/^\/+/, '') : path
+}
+
 /** HTTP status for a failed workspace lookup: missing/non-regular is 404, anything else 500. */
 function lookupStatus(error) {
   const code = error !== null && typeof error === 'object' ? error.code : undefined
@@ -146,15 +157,15 @@ export function createCopyFileHandler(deps) {
     try {
       const scope = await workspaceFiles.scopeOf(sessionId, request.signal)
       if (scope === undefined) return new Response('Session not found.', { status: 404 })
-      const stat = await workspaceFiles.stat(scope, path, request.signal)
+      const stat = await workspaceFiles.stat(scope, withoutDriveRootSlash(path), request.signal)
       if (typeof stat?.absolutePath !== 'string' || stat.absolutePath.length === 0) {
         return new Response('File unavailable.', { status: 500 })
       }
-      if (!isWithinWorkspace(scope.workspaceRoot, stat.absolutePath)) {
+      if (!isWithinWorkspace(withoutDriveRootSlash(scope.workspaceRoot), withoutDriveRootSlash(stat.absolutePath))) {
         return new Response('File is outside this Session workspace.', { status: 403 })
       }
       request.signal.throwIfAborted()
-      await copyFile(stat.absolutePath, request.signal)
+      await copyFile(withoutDriveRootSlash(stat.absolutePath), request.signal)
       return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } })
     } catch (error) {
       if (request.signal.aborted) throw error

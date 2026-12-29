@@ -89,6 +89,39 @@ for (const [name, build] of SURFACES) {
   })
 }
 
+test('normalizes a Windows drive path that arrived with a leading root slash', async () => {
+  for (const [raw, expected] of [
+    ['/D:/Projects/Crequency/Portara/desktop/dist/windows/Portara-Setup-0.6.13-x64.exe', 'D:/Projects/Crequency/Portara/desktop/dist/windows/Portara-Setup-0.6.13-x64.exe'],
+    ['/D:\\Projects\\x\\Portara.exe', 'D:/Projects/x/Portara.exe'],
+  ]) {
+    const h = createHarness()
+    const surface = markdownFileLink(h, raw)
+    h.mount()
+    assert.equal(surface.row.getAttribute('draggable'), 'true', raw)
+    h.pointerDown(surface.handle)
+    h.pointerMove(surface.handle, { buttons: 1 })
+    await h.flush()
+    assert.equal(h.state.reads.length, 1, raw)
+    assert.equal(h.state.reads[0].path, expected, raw)
+    assert.equal(h.state.reads[0].sessionId, 's1', raw)
+    h.dragStart(surface.handle)
+    assert.equal(h.state.started.length, 1, raw)
+    assert.equal(h.state.started[0].source.name, expected.slice(expected.lastIndexOf('/') + 1), raw)
+    h.dispose()
+  }
+})
+
+test('a POSIX absolute path keeps its leading slash', async () => {
+  const h = createHarness()
+  const surface = markdownFileLink(h, '/tmp/a.txt')
+  h.mount()
+  h.pointerDown(surface.handle)
+  h.pointerMove(surface.handle, { buttons: 1 })
+  await h.flush()
+  assert.equal(h.state.reads[0].path, '/tmp/a.txt')
+  h.dispose()
+})
+
 test('a chat button with a path title but without a fileLink class is not claimed', () => {
   const h = createHarness()
   const flow = h.el('div', { 'data-chat-flow': '' })
